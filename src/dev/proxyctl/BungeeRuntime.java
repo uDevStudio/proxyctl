@@ -7,8 +7,8 @@ import java.util.*;
 import java.util.jar.*;
 
 final class BungeeRuntime extends RuntimeAdapter {
-    BungeeRuntime(Object server, StringBuilder report, int timeout) throws Exception {
-        super(server, report, timeout);
+    BungeeRuntime(Object server, Operation operation) throws Exception {
+        super(server, operation);
         Reflect.field(manager.getClass(), "plugins");
         Reflect.field(manager.getClass(), "listenersByPlugin");
         Reflect.field(manager.getClass(), "commandsByPlugin");
@@ -43,14 +43,17 @@ final class BungeeRuntime extends RuntimeAdapter {
         ClassLoader libraryClassloader = library == null ? null : (ClassLoader) Reflect.call(library, "createLoader", d);
         Class<?> loaderType = type("net.md_5.bungee.api.plugin.PluginClassloader");
         ClassLoader loader;
-        try { loader = (ClassLoader) Reflect.create(loaderType, server, d, jar.toFile(), core, libraryClassloader); }
-        catch (NoSuchMethodException e) {
-            if (libraryClassloader instanceof Closeable c) c.close();
-            loader = (ClassLoader) Reflect.create(loaderType, server, d, jar.toFile(), core);
+        try {
+            try { loader = (ClassLoader) Reflect.create(loaderType, server, d, jar.toFile(), core, libraryClassloader); }
+            catch (NoSuchMethodException e) { loader = (ClassLoader) Reflect.create(loaderType, server, d, jar.toFile(), libraryClassloader); }
+        } catch (Throwable failure) {
+            if (libraryClassloader instanceof Closeable c) try { c.close(); } catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
+            throw Reflect.failure(failure);
         }
         Object p = null;
         try {
-            p = Reflect.create(loader.loadClass(Reflect.call(d, "getMain").toString()));
+            ClassLoader pluginLoader = loader;
+            p = pluginCall(() -> Reflect.create(pluginLoader.loadClass(Reflect.call(d, "getMain").toString())));
             Reflect.map(manager, "plugins").put(id(d), p);
             Object graph = Reflect.optional(manager, "dependencyGraph");
             if (graph != null) {
@@ -58,20 +61,22 @@ final class BungeeRuntime extends RuntimeAdapter {
                 Set<String> deps = dependencies(d, false); deps.addAll(dependencies(d, true));
                 for (String dep : deps) if (Reflect.call(manager, "getPlugin", dep) != null) Reflect.call(graph, "putEdge", id(d), dep);
             }
-            Reflect.call(p, "onLoad");
-            Reflect.call(p, "onEnable");
+            Object loaded = p;
+            pluginCall(() -> Reflect.call(loaded, "onLoad"));
+            pluginCall(() -> Reflect.call(loaded, "onEnable"));
             return p;
         } catch (Throwable failure) {
             if (p != null) {
-                try { cleanup(p, true); Agent.retire(id(d), loader); } catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
+                try { cleanup(p, !operation.expired()); Agent.retire(id(d), loader); } catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
             } else {
                 Object partiallyConstructed = Reflect.optional(loader, "plugin");
                 if (partiallyConstructed != null) {
-                    try { cleanup(partiallyConstructed, true); Agent.retire(id(d), loader); } catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
+                    try { cleanup(partiallyConstructed, !operation.expired()); Agent.retire(id(d), loader); } catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
                 } else {
-                    closeLoader(loader, "allLoaders");
-                    Agent.retire(id(d), loader);
-                    if (libraryClassloader instanceof Closeable c) c.close();
+                    try {
+                        closeLoader(loader, "allLoaders"); Agent.retire(id(d), loader);
+                        if (libraryClassloader instanceof Closeable c) c.close();
+                    } catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
                 }
             }
             throw Reflect.failure(failure);
@@ -90,12 +95,13 @@ final class BungeeRuntime extends RuntimeAdapter {
     void cleanup(Object p, boolean lifecycle) throws Exception {
         ClassLoader loader = p.getClass().getClassLoader();
         List<Exception> failures = new ArrayList<>();
-        if (lifecycle) step(failures, () -> { Reflect.call(p, "onDisable"); return null; });
+        if (lifecycle) step(failures, () -> pluginCall(() -> Reflect.call(p, "onDisable")));
         step(failures, () -> Reflect.call(manager, "unregisterListeners", p));
         step(failures, () -> Reflect.call(manager, "unregisterCommands", p));
         step(failures, () -> Reflect.call(Reflect.call(server, "getScheduler"), "cancel", p));
         step(failures, () -> { stopExecutor(p, "service"); return null; });
         step(failures, () -> { stopDedicatedExecutors(loader); return null; });
+        step(failures, () -> { resetForeignContextLoaders(loader); return null; });
         step(failures, () -> { checkThreads(loader); return null; });
         step(failures, () -> { checkThreadLocals(loader); return null; });
         if (!failures.isEmpty()) {

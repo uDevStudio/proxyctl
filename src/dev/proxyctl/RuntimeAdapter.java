@@ -13,14 +13,14 @@ abstract class RuntimeAdapter {
     final Object server;
     final Object manager;
     final ClassLoader core;
-    final StringBuilder report;
-    final int timeout;
-    RuntimeAdapter(Object server, StringBuilder report, int timeout) throws Exception {
+    final StringBuffer report;
+    final Operation operation;
+    RuntimeAdapter(Object server, Operation operation) throws Exception {
         this.server = server;
         this.manager = Reflect.call(server, "getPluginManager");
         this.core = server.getClass().getClassLoader();
-        this.report = report;
-        this.timeout = timeout;
+        this.report = operation.report;
+        this.operation = operation;
     }
     Class<?> type(String name) throws Exception { return Class.forName(name, false, core); }
     abstract boolean velocity();
@@ -90,7 +90,7 @@ abstract class RuntimeAdapter {
         Object value = Reflect.optional(owner, name);
         if (value instanceof ExecutorService service) {
             service.shutdown();
-            if (!service.awaitTermination(timeout, TimeUnit.SECONDS)) throw new IllegalStateException("Executor did not terminate; classloader retained, restart required");
+            operation.await(service);
         }
     }
     void closeLoader(ClassLoader loader, String registry) throws Exception {
@@ -101,14 +101,43 @@ abstract class RuntimeAdapter {
     }
     List<String> ownedThreads(ClassLoader loader) throws Exception {
         List<String> result = new ArrayList<>();
-        for (Thread t : Thread.getAllStackTraces().keySet()) {
+        for (Thread t : Threads.snapshot()) {
             if (t == Thread.currentThread() || !t.isAlive()) continue;
-            Object task = threadTask(t);
-            Object pool = Reflect.optional(task, "this$0");
-            boolean poolOwned = pool instanceof ThreadPoolExecutor executor && Reflect.references(executor.getThreadFactory(), loader);
-            if (t.getClass().getClassLoader() == loader || t.getContextClassLoader() == loader || Reflect.references(task, loader) || poolOwned) result.add(t.getName() + ":" + t.getState());
+            if (owns(t, loader)) result.add(t.getName() + ":" + t.getState());
         }
         return result;
+    }
+    private boolean owns(Thread thread, ClassLoader loader) throws Exception {
+        Object task = threadTask(thread);
+        Object pool = Reflect.optional(task, "this$0");
+        boolean poolOwned = pool instanceof ThreadPoolExecutor executor && Reflect.references(executor.getThreadFactory(), loader);
+        return thread.getClass().getClassLoader() == loader || Reflect.references(task, loader) || poolOwned;
+    }
+    void resetForeignContextLoaders(ClassLoader loader) throws Exception {
+        Map<ExecutorService,ClassLoader> owners = new IdentityHashMap<>();
+        for (Object plugin : plugins()) {
+            Object executor = Reflect.optional(plugin, "service");
+            Object delegate = Reflect.optional(executor, "e");
+            Object main = instance(plugin);
+            if (main == null) continue;
+            if (executor instanceof ExecutorService service) owners.put(service, main.getClass().getClassLoader());
+            if (delegate instanceof ExecutorService service) owners.put(service, main.getClass().getClassLoader());
+        }
+        for (Thread thread : Threads.snapshot()) {
+            if (thread == Thread.currentThread() || thread.getContextClassLoader() != loader || owns(thread, loader)) continue;
+            Object pool = Reflect.optional(threadTask(thread), "this$0");
+            ClassLoader original = owners.get(pool);
+            if (original != null && original != loader) {
+                thread.setContextClassLoader(original);
+                report.append("Restored foreign executor TCCL: ").append(thread.getName()).append('\n');
+            } else report.append("Foreign TCCL retainer (not an owned thread): ").append(thread.getName()).append("; classloader collection may be delayed\n");
+        }
+    }
+    <T> T pluginCall(Callable<T> body) throws Exception {
+        operation.check();
+        Thread thread = Thread.currentThread(); ClassLoader previous = thread.getContextClassLoader();
+        try { thread.setContextClassLoader(core); T result = body.call(); operation.check(); return result; }
+        finally { thread.setContextClassLoader(previous); }
     }
     private Object threadTask(Thread thread) {
         Object target = Reflect.optional(thread, "target");
@@ -120,7 +149,7 @@ abstract class RuntimeAdapter {
     }
     void stopDedicatedExecutors(ClassLoader loader) throws Exception {
         Set<ThreadPoolExecutor> pools = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (Thread thread : Thread.getAllStackTraces().keySet()) {
+        for (Thread thread : Threads.snapshot()) {
             Object task = threadTask(thread);
             if (task == null) continue;
             Object owner = Reflect.optional(task, "this$0");
@@ -133,11 +162,11 @@ abstract class RuntimeAdapter {
             }
             pool.shutdown();
         }
-        for (ThreadPoolExecutor pool : pools) if (!pool.awaitTermination(timeout, TimeUnit.SECONDS)) throw new IllegalStateException("Dedicated plugin executor failed to terminate");
+        for (ThreadPoolExecutor pool : pools) operation.await(pool);
         if (!pools.isEmpty()) report.append("Terminated ").append(pools.size()).append(" dedicated executor(s) whose ThreadFactory belongs to the plugin\n");
     }
     void checkThreadLocals(ClassLoader loader) throws Exception {
-        for (Thread thread : Thread.getAllStackTraces().keySet()) {
+        for (Thread thread : Threads.snapshot()) {
             if (thread == Thread.currentThread()) continue;
             for (String name : List.of("threadLocals", "inheritableThreadLocals")) {
                 Object locals = Reflect.optional(thread, name);
@@ -152,35 +181,14 @@ abstract class RuntimeAdapter {
         }
     }
     void checkThreads(ClassLoader loader) throws Exception {
-        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(timeout);
         List<String> threads;
         do {
             threads = ownedThreads(loader);
             if (threads.isEmpty()) return;
-            Thread.sleep(25);
-        } while (System.nanoTime() < end);
+            try { TimeUnit.NANOSECONDS.sleep(Math.min(TimeUnit.MILLISECONDS.toNanos(200), operation.remaining())); }
+            catch (TimeoutException failure) { break; }
+        } while (!operation.expired());
         throw new IllegalStateException("Plugin-owned live threads remain: " + threads + "; classloader retained, restart required");
-    }
-    static String sha(Path jar) throws Exception {
-        MessageDigest digest = MessageDigest.getInstance("SHA-256");
-        try (InputStream in = Files.newInputStream(jar)) { byte[] buffer = new byte[65536]; int n; while ((n = in.read(buffer)) != -1) digest.update(buffer, 0, n); }
-        return HexFormat.of().formatHex(digest.digest());
-    }
-    static void validateJar(Path jar) throws Exception {
-        if (!Files.isRegularFile(jar) || Files.size(jar) > 256L * 1024 * 1024) throw new IllegalArgumentException("Invalid or oversized plugin JAR");
-        try (JarFile file = new JarFile(jar.toFile(), true)) {
-            boolean metadata = file.getJarEntry("velocity-plugin.json") != null || file.getJarEntry("bungee.yml") != null || file.getJarEntry("plugin.yml") != null;
-            if (!metadata) throw new IllegalArgumentException("No proxy plugin descriptor in JAR");
-            byte[] buffer = new byte[65536]; long total = 0;
-            Enumeration<JarEntry> entries = file.entries();
-            while (entries.hasMoreElements()) {
-                JarEntry e = entries.nextElement();
-                if (e.isDirectory()) continue;
-                try (InputStream in = file.getInputStream(e)) {
-                    int n; while ((n = in.read(buffer)) != -1) { total += n; if (total > 512L * 1024 * 1024) throw new IOException("Expanded JAR exceeds limit"); }
-                }
-            }
-        }
     }
     static <T> T locked(Object owner, String name, Callable<T> body) throws Exception {
         Object value = Reflect.optional(owner, name);

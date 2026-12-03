@@ -7,8 +7,8 @@ import java.util.*;
 import java.util.concurrent.*;
 
 final class VelocityRuntime extends RuntimeAdapter {
-    VelocityRuntime(Object server, StringBuilder report, int timeout) throws Exception {
-        super(server, report, timeout);
+    VelocityRuntime(Object server, Operation operation) throws Exception {
+        super(server, operation);
         Reflect.field(manager.getClass(), "pluginsById");
         Reflect.field(manager.getClass(), "pluginInstances");
         Reflect.field(type("com.velocitypowered.proxy.plugin.PluginClassLoader"), "loaders");
@@ -34,20 +34,29 @@ final class VelocityRuntime extends RuntimeAdapter {
     private Object javaLoader() throws Exception {
         return Reflect.create(type("com.velocitypowered.proxy.plugin.loader.java.JavaPluginLoader"), server, Path.of("plugins"));
     }
-    Object candidate(Path jar) throws Exception { return Reflect.call(javaLoader(), "loadCandidate", jar); }
+    Object candidate(Path jar) throws Exception {
+        Object serialized = Reflect.call(Reflect.get(type("com.velocitypowered.proxy.VelocityServer"), "GENERAL_GSON"), "fromJson", JarChecks.descriptor(jar, "velocity-plugin.json"), type("com.velocitypowered.api.plugin.ap.SerializedPluginDescription"));
+        if (serialized == null) throw new IllegalArgumentException("Invalid Velocity descriptor");
+        Object result = Reflect.call(javaLoader(), "createCandidateDescription", serialized, jar);
+        java.util.regex.Pattern pattern = (java.util.regex.Pattern) Reflect.get(type("com.velocitypowered.api.plugin.ap.SerializedPluginDescription"), "ID_PATTERN");
+        Set<String> ids = claims(result); ids.addAll(dependencies(result, false)); ids.addAll(dependencies(result, true));
+        for (String id : ids) if (!pattern.matcher(id).matches()) throw new IllegalArgumentException("Invalid Velocity plugin/dependency ID: " + id);
+        return result;
+    }
     private Set<ClassLoader> loaders() throws Exception { return new HashSet<>((Set<ClassLoader>) Reflect.get(type("com.velocitypowered.proxy.plugin.PluginClassLoader"), "loaders")); }
     Object load(Path jar) throws Exception {
         Set<ClassLoader> previous = loaders();
         Object p = null;
         Object loader = javaLoader();
         try {
-            Object d = Reflect.call(loader, "createPluginFromCandidate", Reflect.call(loader, "loadCandidate", jar));
+            Object d = Reflect.call(loader, "createPluginFromCandidate", candidate(jar));
             p = Reflect.create(type("com.velocitypowered.proxy.plugin.loader.VelocityPluginContainer"), d);
             Object module = Reflect.call(loader, "createModule", p);
             Object common = commonModule(p);
             Object modules = Array.newInstance(type("com.google.inject.Module"), 2);
             Array.set(modules, 0, module); Array.set(modules, 1, common);
-            Reflect.call(loader, "createPlugin", p, modules);
+            Object created = p;
+            pluginCall(() -> Reflect.call(loader, "createPlugin", created, modules));
             Reflect.call(manager, "registerPlugin", p);
             Object main = instance(p);
             Reflect.call(Reflect.call(server, "getEventManager"), "registerInternally", p, main);
@@ -57,14 +66,16 @@ final class VelocityRuntime extends RuntimeAdapter {
             if (p != null && instance(p) != null) {
                 try {
                     Reflect.call(manager, "registerPlugin", p);
-                    cleanup(p, true);
+                    cleanup(p, !operation.expired());
                     Agent.retire(id(description(p)), instance(p).getClass().getClassLoader());
                 } catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
             } else {
-                for (ClassLoader added : loaders()) if (!previous.contains(added)) {
-                    closeLoader(added, "loaders");
-                    Agent.retire(id(Reflect.call(loader, "loadCandidate", jar)), added);
-                }
+                try {
+                    for (ClassLoader added : loaders()) if (!previous.contains(added)) {
+                        try { closeLoader(added, "loaders"); Agent.retire(id(candidate(jar)), added); }
+                        catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
+                    }
+                } catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
             }
             throw Reflect.failure(failure);
         }
@@ -105,7 +116,7 @@ final class VelocityRuntime extends RuntimeAdapter {
     private void lifecycle(Object p, String name) throws Exception {
         Object event = Reflect.create(type("com.velocitypowered.api.event.proxy." + name));
         for (Object registration : registrations(p, event.getClass())) {
-            Object task = Reflect.call(Reflect.get(registration, "handler"), "executeAsync", event);
+            Object task = pluginCall(() -> Reflect.call(Reflect.get(registration, "handler"), "executeAsync", event));
             if (task == null) continue;
             CompletableFuture<Void> finished = new CompletableFuture<>();
             Object continuation = Proxy.newProxyInstance(core, new Class<?>[]{type("com.velocitypowered.api.event.Continuation")}, (proxy, method, args) -> {
@@ -113,8 +124,8 @@ final class VelocityRuntime extends RuntimeAdapter {
                 else if (method.getName().equals("resumeWithException")) finished.completeExceptionally((Throwable) args[0]);
                 return null;
             });
-            Reflect.call(task, "execute", continuation);
-            finished.get(timeout, TimeUnit.SECONDS);
+            pluginCall(() -> Reflect.call(task, "execute", continuation));
+            operation.await(finished);
         }
     }
     List<String> commands(Object p) throws Exception {
@@ -164,6 +175,7 @@ final class VelocityRuntime extends RuntimeAdapter {
         });
         step(failures, () -> { stopExecutor(p, "service"); return null; });
         step(failures, () -> { stopDedicatedExecutors(loader); return null; });
+        step(failures, () -> { resetForeignContextLoaders(loader); return null; });
         step(failures, () -> { checkThreads(loader); return null; });
         step(failures, () -> { checkThreadLocals(loader); return null; });
         step(failures, () -> {

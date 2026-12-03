@@ -2,7 +2,7 @@
 
 ProxyCtl is an external command-line utility for loading, unloading, and reloading plugins in a running Minecraft proxy JVM. It connects to a local process by PID using the JDK Attach API and loads a Java agent. No management plugin needs to be installed in the proxy's `plugins/` directory, and no management HTTP server or remote-control port is opened.
 
-The current version is a **release candidate for qualified staging environments**. It has been exercised against specific Velocity, BungeeCord, and Waterfall builds. It does not provide a universal, supported hot-unload API for arbitrary third-party plugins. The remaining limitations and an unresolved BungeeCord shutdown logging error are documented below and in [TEST_REPORT.md](TEST_REPORT.md).
+The current version is a **release candidate for qualified staging environments**. It has been exercised against specific Velocity, BungeeCord, and Waterfall builds. It does not provide a universal, supported hot-unload API for arbitrary third-party plugins. The remaining limitations and the independently identified JDK 25/BungeeCord logging race are documented below and in [TEST_REPORT.md](TEST_REPORT.md).
 
 ## Capabilities
 
@@ -27,9 +27,9 @@ The implementation does not use `Unsafe`, JNI, native injection, manual memory m
 | BungeeCord | Build 2111, commit `55e1b0b` | Maintenance 5.1.1 |
 | Waterfall | 1.21, build 615 | Maintenance 5.1.1 |
 
-The integration environment was Windows with Amazon Corretto 25.0.5.1. The source targets Java 17, but this bytecode target is not a compatibility claim for every JDK, operating system, proxy, or plugin. Use a JDK version supported by the selected proxy. JDK 25 is the baseline for reproducing the complete recorded test matrix.
+The original integration environment was Windows with Amazon Corretto 25.0.5.1. Version 0.2 adds Windows and Linux integration jobs and explicit Linux cross-user, private-temporary-directory, and PID/mount-namespace regressions; see the current validation report for observed results. The source targets Java 17, but this bytecode target is not a compatibility claim for every JDK, operating system, proxy, or plugin. Use a JDK version supported by the selected proxy. JDK 25 is the baseline for reproducing the complete recorded test matrix.
 
-NullCordX has not been tested because a licensed binary was unavailable. Its relationship to BungeeCord does not establish compatibility with a particular NullCordX build. Other proxy versions and Linux integration behavior remain unverified. Waterfall is an end-of-life upstream project.
+NullCordX has not been tested because a licensed binary was unavailable. Its relationship to BungeeCord does not establish compatibility with a particular NullCordX build. Other proxy versions remain unverified. Linux coverage is limited to the environments and scenarios listed in the validation report. Waterfall is an end-of-life upstream project.
 
 Exact third-party artifact URLs and SHA-256 values are pinned in [tests/artifacts.json](tests/artifacts.json). This repository does not redistribute those proxy or plugin binaries.
 
@@ -47,7 +47,7 @@ For controlling a proxy:
 - Permission to attach to the target JVM, normally by running the CLI as the same operating-system user.
 - Access to the target process and its filesystem namespace. Container and PID-namespace boundaries must be handled by the operator.
 - A target JVM that permits dynamic agent loading and supports retransformation when Velocity discovery is needed.
-- The CLI JAR and selected plugin JARs must be readable from the target JVM.
+- The controller must be able to stage its agent JAR into the target JVM's temporary directory. On Linux, `/proc/<host-pid>/root` is used to view the target filesystem, and staged code is assigned to the target process owner. A plugin JAR not shared with the target, or supplied by a different controller UID, is staged there as well.
 
 ProxyCtl does not bypass `-XX:+DisableAttachMechanism`, disabled dynamic-agent loading, operating-system process permissions, or container isolation. If a target JVM forbids attachment, changing its startup options can require a restart. Where appropriate, enable dynamic agents at startup with `-XX:+EnableDynamicAgentLoading`.
 
@@ -60,7 +60,7 @@ java -jar dist/proxyctl.jar help
 
 The build produces `dist/proxyctl.jar`. Maven and Gradle are not required. The build downloads ASM 9.9, verifies its pinned SHA-256, relocates its package to `dev.proxyctl.shaded.asm`, and embeds it in the JAR. Proxy implementation classes are accessed reflectively rather than bundled.
 
-Archive entry timestamps and permissions are fixed. Repeated builds with identical inputs and the same compiler were verified to produce the same JAR hash. Reproducibility across different compiler versions is not claimed.
+Compilation uses a fresh temporary classes directory, so deleted classes cannot remain in the output. The JAR is published by atomic replacement rather than rewriting the existing file. If `PROXYCTL_JAVA` is set, its adjacent `javac` is used. Archive entry timestamps and permissions are fixed. Repeated builds with identical inputs and the same compiler were verified to produce the same JAR hash. Reproducibility across different compiler versions is not claimed.
 
 ## Command reference
 
@@ -97,7 +97,7 @@ java -jar dist/proxyctl.jar 12345 load "C:\staging\Maintenance.jar"
 
 Required dependencies must already be loaded. A duplicate plugin ID or a conflicting provided ID is refused. ProxyCtl does not automatically download dependencies or reload a dependency graph.
 
-The selected JAR can be outside `plugins/`; loading it does not install or copy it there. The standard proxy plugin-data location is used. A plugin that assumes a particular JAR location still needs its own compatibility testing.
+The selected JAR can be outside `plugins/`; loading it does not install or copy it into that startup directory. The CLI reads all entries with JAR signature verification enabled, enforces expanded-size limits, and hashes the file before loading the agent for a new JAR. This is not a certificate trust policy or a sandbox. Namespace/user-isolated code staging may create a private immutable-by-convention copy in the target temporary directory. The standard proxy plugin-data location is used. A plugin that assumes a particular JAR location still needs its own compatibility testing.
 
 ### Reload the current JAR
 
@@ -113,7 +113,7 @@ This performs unload followed by load using the plugin's current source path. It
 java -jar dist/proxyctl.jar 12345 reload maintenance /srv/updates/Maintenance.jar
 ```
 
-The replacement must declare the same plugin ID. Its descriptor, dependencies, integrity, and hash are checked before the existing plugin is stopped. The hash is checked again before the new load begins. This detects some concurrent file changes; it is not a general transaction or an immutable snapshot of the JAR.
+The replacement must declare the same plugin ID. Full JAR validation and hashing run in the CLI process. For reload without a replacement path, a read-only source/generation lookup precedes CLI validation. The target checks the validated hash, bounded descriptor, dependencies, generation when applicable, and retirement-history capacity before stopping the existing plugin. The hash is checked again before the new load begins. This detects some concurrent file changes; it is not a general transaction or an immutable snapshot of the JAR.
 
 ProxyCtl does not replace the original installation file. If the new JAR lives outside the proxy's startup plugin directory, arrange the desired files separately before the next proxy restart. Avoid leaving duplicate plugin IDs in that directory.
 
@@ -142,9 +142,9 @@ java -jar dist/proxyctl.jar 12345 audit --gc
 
 `audit` reports the weak-reference state of tracked retired classloaders, loaded/unloaded class counts, heap usage, Metaspace and code-heap usage, thread count, and buffer-pool memory.
 
-`COLLECTED` confirms that the particular tracked classloader was collected. `RETAINED` means collection has not been confirmed. It does not, by itself, distinguish a permanent leak from ongoing work or soft-reference retention.
+`COLLECTED` confirms that the particular tracked classloader was collected. A retained state means collection has not been confirmed. It does not, by itself, distinguish a permanent leak from ongoing work or soft-reference retention. `AWAITING_OLD_GC` means no applicable old-generation collection has been observed since retirement. `RETAINED_AFTER_OLD_GC` means that such a collection was observed and the loader remains reachable.
 
-`--gc` requests two garbage collections with short waits. It is intended for staging diagnostics and can cause pauses. Normal load, unload, and reload operations do not request GC. If tracked loaders remain after `audit --gc`, their plugin IDs are blocked from further changes until the proxy restarts. A JVM can ignore explicit GC requests; the audit does not override that JVM policy.
+`--gc` requests two garbage collections with short waits. It is intended for staging diagnostics and can cause pauses. Normal load, unload, and reload operations do not request GC. Only loaders known to have survived an observed old-generation collection count as suspicious. An audit that requests GC blocks affected IDs only when that collection evidence exists and no mutation is active. A fourth rapid reload is not refused merely because old-generation GC has not run. If a collector does not expose a recognized old-generation counter, no such survival inference is made; bounded history capacity still applies. A JVM can ignore explicit GC requests; the audit does not override that JVM policy.
 
 ### Options and output
 
@@ -153,7 +153,7 @@ java -jar dist/proxyctl.jar 12345 audit --gc
 | `--online` | Allow mutation when the proxy reports connected players. |
 | `--gc` | Request GC during an `audit` operation. |
 | `--port N` | Supply the Velocity status port used for initial instance discovery. |
-| `--timeout N` | Set a per-stage completion wait from 1 to 30 seconds; default: 10. |
+| `--timeout N` | Set one total operation deadline from 1 to 600 seconds; default: 60. All stage waits use the remaining budget. |
 | `--json` | Emit a JSON object with `status`, `pid`, and the textual `report`. |
 
 ```text
@@ -173,11 +173,17 @@ The JSON report is a textual diagnostic field, not a fully structured plugin-man
 
 ### Attachment and communication
 
-The same JAR contains the CLI entry point and the agent entry point. The CLI writes a request into an operating-system temporary directory, attaches to the selected JVM, and invokes the agent with that request path. It detaches from the Attach API after the agent starts its worker. The agent writes a response file, which the CLI reads and cleans up.
+The same JAR contains the CLI entry point, a version-checking bootstrap, and the agent. Requests are encoded directly in the Attach API agent argument. The agent immediately publishes an acknowledgement through a nonce-keyed target JVM system property; the CLI reads the reply through `VirtualMachine.getSystemProperties()`. There are no request/response exchange files, management sockets, or PID-equality assumptions inside the agent.
 
-On POSIX filesystems the request directory is explicitly restricted to its owner. On Windows it inherits the operating-system temporary-directory permissions. This mechanism assumes a trusted local operating-system account and filesystem; it is not a separate remote authentication system.
+Every request has a cryptographically random 256-bit token. The bootstrap checks the embedded source/build identity against the CLI and an already loaded agent before dispatching lifecycle work. Acknowledgement polling is limited to five seconds once the Attach command returns; bootstrap and protocol errors do not fall through to the old 90-second file-response timeout. Native attachment and JVM safepoint delays are not forcibly cancelled by that polling limit. Reply channels are removed after consumption, capped in number, and expire if a controller disappears.
 
-Operations are serialized inside the target JVM. A concurrent operation is refused rather than queued. The request has an expiry check and a target-PID check. There is no persistent management listener or network service.
+The controller still needs a readable JAR for JVM agent installation. On Linux it stages code through the target's `/proc/<host-pid>/root` filesystem view, under the target `java.io.tmpdir`, and assigns it to the target UID/GID with private directory/file permissions. This supports a root controller, a lower-privilege proxy, private `/tmp`, and separate PID/mount namespaces when OS attachment permissions allow access. Code copies are not IPC files. They remain available for lazy agent class loading or future plugin reloads; remove those private `proxyctl-code-*` directories only after the target JVM stops.
+
+Mutations are serialized. Read-only diagnostics use immutable snapshots and do not wait for the mutation lock. Output states the snapshot timestamp and active mutation so that cached data is not mistaken for a live transactional view. A still-executing callback can temporarily keep other mutations busy; it does not permanently block every plugin ID.
+
+### Upgrading an installed agent
+
+The agent remains in the JVM after a CLI invocation. A different CLI build is refused before performing plugin work. An installed legacy 0.1 agent is detected explicitly by the new bootstrap rather than receiving a request in an incompatible format. Restart the proxy during a planned maintenance window before switching the installed agent build. Matching plugin reloads do not require proxy restarts; upgrading the resident agent is a separate operation. Rewriting the CLI JAR cannot replace classes already loaded in another JVM.
 
 ### Locating the proxy instance
 
@@ -185,13 +191,13 @@ For BungeeCord-family proxies, the agent obtains the existing `ProxyServer` sing
 
 For Velocity, the first operation temporarily retransforms selected `VelocityServer` getters to capture the server instance. It issues a local Minecraft status request to exercise the proxy. In `finally`, it removes its transformer and requests retransformation again to restore the class without that transformer. The server is then held through a weak reference for subsequent operations.
 
-The initial status request uses the bind address from the target working directory's `velocity.toml`, or the supplied `--port`. Discovery can fail if local status requests are filtered or the bind configuration is not discoverable. Other agents that also transform these classes have not been qualified.
+The initial status request uses the bind address from the target working directory's `velocity.toml`, or the supplied `--port`. Both TOML basic double-quoted and literal single-quoted bind strings are accepted. Discovery can fail if local status requests are filtered or the bind configuration is not discoverable. Other agents that also transform these classes have not been qualified.
 
 ### Lifecycle and resource cleanup
 
 Velocity uses its own plugin loader and Guice module construction. Initialization and shutdown handlers are selected only for the target plugin; lifecycle events are not broadcast to unrelated plugins. `EventTask` and continuation completion are awaited, and lifecycle exceptions are returned to the CLI.
 
-BungeeCord-family loading uses the proxy's plugin description and classloader implementation, then calls the plugin lifecycle methods. On unload, cleanup uses the proxy's known registration and scheduler APIs.
+BungeeCord-family loading uses the proxy's plugin description and classloader implementation, then calls the plugin lifecycle methods. The Waterfall four-argument classloader constructor receives the actual library loader, preserving dependencies declared in `libraries:`. Synchronous lifecycle code runs on a non-daemon worker using the proxy core classloader as TCCL, matching startup context instead of inheriting the controller's daemon/system-loader context. On unload, cleanup uses the proxy's known registration and scheduler APIs.
 
 Known cleanup covers:
 
@@ -199,7 +205,7 @@ Known cleanup covers:
 2. Registered event listeners and command aliases, including identifiable Velocity command-graph references.
 3. Scheduled tasks and the executor supplied by the proxy to the plugin.
 4. Additional `ThreadPoolExecutor` instances whose `ThreadFactory` class is loaded by the target plugin's classloader. Scheduled-executor shutdown policies are adjusted to stop delayed and periodic work.
-5. Detectable plugin-owned platform threads and direct or identifiable `ThreadLocal` references.
+5. Detectable plugin-owned platform threads. Enumeration uses `ThreadGroup.enumerate` with approximately 200 ms bounded polling, not repeated global stack snapshots. TCCL alone is not treated as proof of thread ownership. A contaminated executor owned by another loaded plugin has its context loader restored; unknown foreign TCCL retainers are reported separately without waiting for their threads to die. Direct or identifiable `ThreadLocal` references are detected and can refuse unload; they are not automatically cleared.
 6. Velocity handler caches and proxy plugin-instance/container registries.
 7. Global plugin-classloader registrations, JAR handles, and known Bungee library classloaders.
 8. Specific Guice diagnostic-cache entries for already retired loaders after an error is rendered.
@@ -212,9 +218,11 @@ Protected plugin IDs include LuckPerms, ViaVersion, ViaBackwards, ViaRewind, Gey
 
 An incomplete shutdown or cleanup blocks further mutations of that plugin until restart. A failed initialization triggers available cleanup, then also blocks the plugin. Automatic rollback is not claimed: callbacks may already have changed files, a database, player state, or another external system.
 
-Retired-loader history uses weak references and is bounded to 128 entries. Three still-reachable retired loaders for one plugin cause further changes to be refused. The blocked-plugin set is also capped by refusing further mutations at its configured limit.
+Retired-loader history uses weak references and is bounded to 128 entries. Required capacity is checked before any unload, including room for a possible failed replacement. Only three loaders that survived an observed old-generation collection cause the per-plugin suspicion guard to refuse further changes. Uncollected loaders awaiting a collection are not automatically classified as leaks. The blocked-plugin set is also capped by refusing further mutations at its configured limit.
 
-A watchdog reports an error after 60 seconds and interrupts the operation worker. A plugin callback can ignore interruption and keep running. ProxyCtl does not call `Thread.stop` or forcibly destroy it. Further mutations are blocked and a proxy restart is required. The CLI itself waits up to 90 seconds for a response after attachment; a missing response must not be interpreted as cancellation.
+`--timeout` is a single monotonic deadline for the entire mutation, including synchronous callbacks, asynchronous continuations, executor waits, and thread checks. No replacement load starts after the budget expires. On timeout, the worker is interrupted, the affected plugin is blocked, and diagnostics remain available. Cancelled load rollback attempts resource cleanup with lifecycle invocation disabled; slow shutdown callbacks are not repeated. Cleanup failures are attached as suppressed exceptions rather than hiding the original failure.
+
+A plugin callback can ignore interruption and keep running. ProxyCtl does not call `Thread.stop` or forcibly destroy it. While that worker remains active, the mutation serializer remains busy. Once it returns, unrelated plugin IDs can be changed again; a global permanent timeout flag is not used. If the callback never returns, restart the proxy. The deadline bounds the controller's wait, not the side effects or lifetime of arbitrary foreign code.
 
 ## Safety boundaries
 
@@ -238,7 +246,7 @@ The agent does not add a permanent per-packet or per-event callback after succes
 
 The main recorded suites completed 150 reloads of real plugins and 48 fixture version swaps, plus 21 expected-refusal/failure scenarios. Retired plugin classloaders were collected in the successful suites. Connected-client suites retained one Minecraft 1.8 protocol client through the real proxy while sending parallel status requests.
 
-The backend and client were minimal Python protocol peers, not a full Minecraft server and graphical client. These tests do not establish gameplay coverage across modern protocols, large player counts, or arbitrary plugin APIs. See [TEST_REPORT.md](TEST_REPORT.md) for counts, measurements, discovered retention paths, the unresolved shutdown error, and the precise limits of the evidence. Compact results are stored in [tests/results.json](tests/results.json).
+The backend and client were minimal Python protocol peers, not a full Minecraft server and graphical client. These tests do not establish gameplay coverage across modern protocols, large player counts, or arbitrary plugin APIs. See [TEST_REPORT.md](TEST_REPORT.md) for counts, measurements, discovered retention paths, the shutdown-race attribution, and the precise limits of the evidence. Compact results are stored in [tests/results.json](tests/results.json).
 
 ## Reproduce the tests
 
@@ -254,11 +262,11 @@ export PROXYCTL_JAVA=/opt/jdk-25/bin/java
 python tests/run.py integration
 ```
 
-The shell examples describe configuration; recorded proxy integration tests were performed on Windows, not Linux. `python tests/run.py build` performs only the utility build, CLI launch check, and Python syntax validation.
+The shell examples describe configuration; the report distinguishes the original Windows campaign from the subsequent Windows/Linux regression campaign. `python tests/run.py build` performs the utility build, CLI launch check, Python syntax validation, and Java/Python unit tests for arguments, JSON/protocol encoding, GC observations, history capacity, relocation, compiler selection, stale class output, atomic JAR replacement, and packaging freshness.
 
-The integration runner builds the utility, downloads pinned artifacts, boots the four proxies, builds fixture plugins, and executes the real-plugin, connected-client, negative, startup-loaded, deadline, and final-regression suites sequentially. Run it in an isolated checkout with available local ports. The test harness owns its `.lab/run-*` directories and replaces plugin JARs in those test directories.
+The integration runner builds the utility, downloads pinned artifacts, boots the four proxies, builds fixture plugins, and executes the real-plugin, connected-client, negative, startup-loaded, deadline, review-regression, and final-regression suites sequentially. Fixture compilation extracts its API dependencies directly from the pinned Bungee bundle and does not depend on a prior proxy boot. Run it in an isolated checkout with available local ports. The test harness owns its `.lab/run-*` directories and replaces plugin JARs in those test directories.
 
-Main ports are `26800`-`26803`; the deadline and regression tests use `26810` and `26811`; the protocol backend uses `26999`. The optional baseline shutdown diagnostic uses `26812`. Do not run these suites concurrently against the same checkout or ports.
+Main ports are `26800`-`26803`; the deadline and regression tests use `26810` and `26811`; the protocol backend uses `26999`. The optional baseline shutdown diagnostic uses `26812`. Review regressions use `26820`-`26832`; Linux UID/namespace regressions use `26850`-`26852`. Do not run these suites concurrently against the same checkout or ports.
 
 Individual stages can also be run:
 
@@ -272,11 +280,14 @@ python tests/fixture_tests.py
 python tests/negative_tests.py
 python tests/startup_online.py
 python tests/deadline_test.py
+python tests/review_tests.py
 python tests/final_regression.py
 python tests/collect_report.py
 ```
 
 Increase `PROXYCTL_CYCLES` above its default of 12 for longer fixture runs, or `PROXYCTL_REAL_CYCLES` above its default of 20 for longer startup-loaded runs. The test assertions also require a minimum volume of successful status traffic; these variables are intended for extending the suites.
+
+The Linux user/namespace suite must be run as root after fixture compilation: `sudo env PROXYCTL_JAVA=/path/to/jdk-25/bin/java python3 tests/linux_isolation.py`. It starts only isolated test JVMs as `nobody`; it does not change the default JDK or global filesystem mounts. CI executes it after the Linux integration suite.
 
 Generated proxies, downloaded dependencies, console logs, JFR recordings, heap dumps, and raw reports stay in ignored `.lab/`, `build/`, `dist/`, and `reports/` directories. They are excluded from Git and release packages. JFR, heap dumps, and raw logs can contain local or application data and should be reviewed before sharing.
 
@@ -289,7 +300,7 @@ python build.py
 python release.py
 ```
 
-Packaging creates `dist/proxyctl-0.1.0-rc.zip`, the standalone JAR, documentation, a PowerShell launcher, and `SHA256SUMS`. The package contains source and reproducible test definitions, not downloaded third-party binaries or raw diagnostic captures.
+Packaging first verifies that the JAR's embedded source/build fingerprint matches the current compiled inputs. A stale build is refused. It creates `dist/proxyctl-0.2.0-rc.1.zip`, the standalone JAR, documentation, PowerShell and POSIX shell launchers, and `SHA256SUMS`. Both launchers honor `PROXYCTL_JAVA`. The package contains source and reproducible test definitions, not downloaded third-party binaries or raw diagnostic captures.
 
 ## Troubleshooting
 
@@ -302,7 +313,8 @@ Packaging creates `dist/proxyctl-0.1.0-rc.zip`, the standalone JAR, documentatio
 | A dependency or duplicate ID is reported | Resolve the plugin graph or JAR selection before retrying. |
 | Cleanup, an executor, or a plugin thread does not finish | Preserve diagnostics and restart the proxy. Repeated changes to the blocked plugin are refused. |
 | A loader remains after `audit --gc` | Inspect heap roots and pending work; do not assume repeated GC will repair the plugin. |
-| An operation times out or the response is missing | Inspect target state before retrying. The callback may still be running; a missing response is not a rollback. |
+| An operation times out or the response is missing | Use snapshot diagnostics before retrying. The callback may still be running; a deadline is not a rollback. Only the affected plugin ID is permanently blocked. |
+| CLI/agent build mismatch | Use the matching CLI or restart the proxy to upgrade the resident agent; replacement on disk does not replace loaded classes. |
 | Updated code disappears after the next restart | Install the desired JAR in the startup plugin directory separately and remove duplicate versions. |
 
 ## Repository layout

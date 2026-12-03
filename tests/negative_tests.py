@@ -34,7 +34,7 @@ def main():
                 else:
                     ctl(proc, 'load', LAB / f'fixture-{platform}-{scenario}.jar')
                     failure = ctl(proc, 'unload', plugin_id, '--timeout', '1', expected=2)
-                    assert 'cleanup incomplete' in failure
+                    assert 'cleanup incomplete' in failure or 'deadline exceeded' in failure
                     refusal = ctl(proc, 'reload', plugin_id, expected=2)
                     assert 'blocked' in refusal
                     status(port)

@@ -3,76 +3,109 @@ package dev.proxyctl;
 import com.sun.tools.attach.VirtualMachine;
 import java.io.*;
 import java.nio.file.*;
-import java.nio.file.attribute.PosixFilePermissions;
+import java.security.SecureRandom;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 
 public final class Main {
-    public static void main(String[] args) throws Exception {
-        if (args.length == 0 || args[0].equals("help")) {
-            System.out.println("proxyctl jvms | <pid> list|inspect <id>|load <jar>|unload <id>|reload <id> [replacement.jar]|audit [--gc] [--port N] [--online] [--timeout N] [--json]");
-            System.out.println("External JVM agent. No proxy plugin required. Hot unload is not universally safe. Protected plugins are refused.");
-            return;
-        }
-        if (args[0].equals("jvms")) {
-            VirtualMachine.list().forEach(vm -> System.out.println(vm.id() + " " + vm.displayName()));
-            return;
-        }
-        if (args.length < 2 || !args[0].matches("[0-9]+")) throw new IllegalArgumentException("Expected numeric PID and operation; use help");
-        Properties request = new Properties();
-        request.setProperty("pid", args[0]);
-        request.setProperty("op", args[1]);
-        request.setProperty("deadline", Long.toString(System.currentTimeMillis() + 90000));
-        int positional = 0;
-        for (int i = 2; i < args.length; i++) {
-            if (Set.of("--gc", "--online", "--json").contains(args[i])) request.setProperty(args[i].substring(2), "true");
-            else if (Set.of("--port", "--timeout").contains(args[i])) {
-                if (++i == args.length) throw new IllegalArgumentException("Option requires a value");
-                request.setProperty(args[i - 1].substring(2), args[i]);
-            } else if (args[i].startsWith("--")) throw new IllegalArgumentException("Unknown option " + args[i]);
-            else request.setProperty(positional++ == 0 ? "target" : "replacement", args[i]);
-        }
-        if (positional > 2) throw new IllegalArgumentException("Too many arguments");
-        if (request.getProperty("op").equals("load")) request.setProperty("target", Path.of(request.getProperty("target", "")).toRealPath().toString());
-        if (request.containsKey("replacement")) request.setProperty("replacement", Path.of(request.getProperty("replacement")).toRealPath().toString());
-        Path directory = Files.createTempDirectory("proxyctl-");
-        if (Files.getFileStore(directory).supportsFileAttributeView("posix")) Files.setPosixFilePermissions(directory, PosixFilePermissions.fromString("rwx------"));
-        Path input = directory.resolve("request.properties");
-        Path output = directory.resolve("response.properties");
-        int exitCode = 0;
+    public static void main(String[] args) {
+        int code = 0;
+        Cli cli = null;
         try {
-            try (OutputStream out = Files.newOutputStream(input)) { request.store(out, null); }
-            Path jar = Path.of(Main.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toRealPath();
-            VirtualMachine vm = VirtualMachine.attach(args[0]);
-            try { vm.loadAgent(jar.toString(), input.toString()); } finally { vm.detach(); }
-            long end = System.currentTimeMillis() + 90000;
-            while (!Files.exists(output) && System.currentTimeMillis() < end) Thread.sleep(100);
-            if (!Files.exists(output)) throw new IllegalStateException("No response. Operation may still be running; inspect target before retrying.");
-            Properties result = new Properties();
-            try (InputStream in = Files.newInputStream(output)) { result.load(in); }
-            if (request.getProperty("json", "false").equals("true")) System.out.println("{\"status\":" + json(result.getProperty("status", "ERROR")) + ",\"pid\":" + args[0] + ",\"report\":" + json(result.getProperty("report", "No report")) + "}");
-            else System.out.println(result.getProperty("report", "No report"));
-            if (!result.getProperty("status", "ERROR").equals("OK")) exitCode = 2;
-        } finally {
-            Files.deleteIfExists(input);
-            Files.deleteIfExists(output);
-            Files.deleteIfExists(directory.resolve("response.tmp"));
-            Files.deleteIfExists(directory.resolve("timeout.tmp"));
-            Files.deleteIfExists(directory);
+            cli = Cli.parse(args);
+            if (cli.op().equals("help")) {
+                System.out.println("ProxyCtl " + Wire.VERSION + "\nproxyctl jvms | <pid> list|inspect <id>|load <jar>|unload <id>|reload <id> [replacement.jar]|audit [--gc] [--port N] [--online] [--timeout 1..600] [--json]");
+                System.out.println("--timeout is one total operation deadline in seconds (default 60). No proxy management plugin is required.");
+                return;
+            }
+            if (cli.op().equals("jvms")) { VirtualMachine.list().forEach(vm -> System.out.println(vm.id() + " " + vm.displayName())); return; }
+            Properties request = cli.request();
+            Path localJar = null;
+            String digest = null;
+            if (cli.op().equals("load") || request.containsKey("replacement")) {
+                localJar = Path.of(request.getProperty(cli.op().equals("load") ? "target" : "replacement")).toRealPath();
+                digest = JarChecks.validate(localJar);
+            }
+            try (Session session = new Session(cli.pid())) {
+                if (cli.op().equals("reload") && localJar == null) {
+                    Properties lookup = new Properties(); lookup.putAll(request); lookup.setProperty("op", "resolve");
+                    Properties resolved = session.exchange(lookup);
+                    if (!resolved.getProperty("status").equals("OK")) { output(cli, resolved); code = 2; }
+                    else {
+                        Path target = Path.of(resolved.getProperty("source"));
+                        digest = JarChecks.validate(session.space.visible(target));
+                        request.setProperty("replacement", target.toString());
+                        request.setProperty("generation", resolved.getProperty("generation"));
+                    }
+                }
+                if (code == 0) {
+                    if (localJar != null) {
+                        String targetPath = session.space.pluginPath(localJar, false);
+                        request.setProperty(cli.op().equals("load") ? "target" : "replacement", targetPath);
+                    }
+                    if (digest != null) request.setProperty("validated-sha256", digest);
+                    Properties result = session.exchange(request);
+                    output(cli, result);
+                    if (!result.getProperty("status", "ERROR").equals("OK")) code = 2;
+                }
+            }
+        } catch (Exception failure) {
+            String message = failure.getClass().getSimpleName() + ": " + failure.getMessage();
+            if (cli != null) output(cli, Wire.response("ERROR", message));
+            else if (Arrays.asList(args).contains("--json")) System.out.println("{\"status\":\"ERROR\",\"report\":" + Wire.json(message) + "}");
+            else System.err.println("ERROR: " + message);
+            code = 2;
         }
-        if (exitCode != 0) System.exit(exitCode);
+        if (code != 0) System.exit(code);
     }
-    private static String json(String value) {
-        StringBuilder out = new StringBuilder("\"");
-        for (char c : value.toCharArray()) {
-            switch (c) {
-                case '"' -> out.append("\\\"");
-                case '\\' -> out.append("\\\\");
-                case '\n' -> out.append("\\n");
-                case '\r' -> out.append("\\r");
-                case '\t' -> out.append("\\t");
-                default -> { if (c < 32) out.append(String.format("\\u%04x", (int) c)); else out.append(c); }
+    private static void output(Cli cli, Properties result) {
+        if (cli.request().getProperty("json", "false").equals("true")) System.out.println("{\"status\":" + Wire.json(result.getProperty("status", "ERROR")) + ",\"pid\":" + cli.pid() + ",\"report\":" + Wire.json(result.getProperty("report", "No report")) + "}");
+        else System.out.println(result.getProperty("report", "No report"));
+    }
+    private static final class Session implements AutoCloseable {
+        final VirtualMachine vm;
+        final TargetSpace space;
+        final String agentPath;
+        Session(String pid) throws Exception {
+            vm = VirtualMachine.attach(pid);
+            try {
+                Properties properties = vm.getSystemProperties();
+                String installed = properties.getProperty(Wire.AGENT_BUILD);
+                if (installed != null && !installed.equals(Wire.BUILD)) throw new IllegalStateException("CLI/agent build mismatch: installed=" + installed + ", CLI=" + Wire.BUILD + "; restart the proxy to upgrade");
+                space = new TargetSpace(pid, properties);
+                agentPath = installed == null ? space.stage(Path.of(Main.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toRealPath(), "proxyctl.jar") : properties.getProperty(Wire.AGENT_PATH);
+                if (agentPath == null) throw new IllegalStateException("Installed agent has no artifact path; restart the proxy");
+            } catch (Exception failure) { vm.detach(); throw failure; }
+        }
+        Properties exchange(Properties options) throws Exception {
+            Properties request = new Properties(); request.putAll(options);
+            byte[] random = new byte[32]; new SecureRandom().nextBytes(random);
+            String token = HexFormat.of().formatHex(random);
+            request.setProperty("token", token); request.setProperty("build", Wire.BUILD);
+            String key = Wire.PREFIX + token;
+            int seconds = Integer.parseInt(request.getProperty("timeout", "60"));
+            long acknowledgedBy = System.nanoTime() + TimeUnit.SECONDS.toNanos(Wire.ACK_SECONDS);
+            boolean acknowledged = false;
+            try {
+                vm.loadAgent(agentPath, Wire.encode(request));
+                long completedBy = 0;
+                while (true) {
+                    String encoded = vm.getSystemProperties().getProperty(key);
+                    if (encoded != null) {
+                        Properties reply = Wire.decode(encoded);
+                        if (!Wire.BUILD.equals(reply.getProperty("build"))) throw new IllegalStateException("Agent response build mismatch");
+                        if (!reply.getProperty("status", "").equals("ACCEPTED")) return reply;
+                        if (!acknowledged) { acknowledged = true; completedBy = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds + 5L); }
+                    }
+                    if (!acknowledged && System.nanoTime() > acknowledgedBy) throw new IOException("Agent did not acknowledge within 5 seconds; an incompatible legacy agent or failed bootstrap may be installed. Inspect the target log before retrying");
+                    if (acknowledged && System.nanoTime() > completedBy) throw new IOException("Agent stopped responding after acceptance; a callback may still be running. Use list or inspect before retrying");
+                    Thread.sleep(100);
+                }
+            } finally {
+                Properties forget = new Properties(); forget.setProperty("op", "forget"); forget.setProperty("token", token); forget.setProperty("build", Wire.BUILD);
+                try { vm.loadAgent(agentPath, Wire.encode(forget)); } catch (Exception ignored) { }
             }
         }
-        return out.append('"').toString();
+        public void close() throws IOException { vm.detach(); }
     }
 }

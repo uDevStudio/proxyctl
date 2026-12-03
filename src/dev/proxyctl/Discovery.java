@@ -13,7 +13,7 @@ import org.objectweb.asm.*;
 final class Discovery {
     private static volatile WeakReference<Object> server = new WeakReference<>(null);
     public static void capture(Object value) { server = new WeakReference<>(value); }
-    static Object find(Instrumentation instrumentation, Properties request) throws Exception {
+    static synchronized Object find(Instrumentation instrumentation, Properties request) throws Exception {
         Object existing = server.get();
         if (existing != null) return existing;
         Class<?> velocity = null;
@@ -51,9 +51,9 @@ final class Discovery {
             String host = "127.0.0.1";
             if (port == 0) {
                 String config = Files.readString(Path.of("velocity.toml"));
-                Matcher m = Pattern.compile("(?m)^bind\\s*=\\s*\"([^\"]+)\"").matcher(config);
+                Matcher m = Pattern.compile("(?m)^\\s*bind\\s*=\\s*([\"'])([^\"'\\r\\n]+)\\1").matcher(config);
                 if (!m.find()) throw new IllegalStateException("Cannot read bind; use --port");
-                String bind = m.group(1);
+                String bind = m.group(2);
                 port = Integer.parseInt(bind.substring(bind.lastIndexOf(':') + 1));
                 String configuredHost = bind.substring(0, bind.lastIndexOf(':'));
                 if (!Set.of("0.0.0.0", "::", "[::]").contains(configuredHost)) host = configuredHost;

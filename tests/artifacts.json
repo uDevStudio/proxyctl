@@ -94,5 +94,19 @@
     "platform": "velocity",
     "url": "https://cdn.modrinth.com/data/VCAqN1ln/versions/odhA0J0P/Maintenance-Velocity-4.3.0.jar",
     "sha256": "b1e516c1678dba2cba3e5dda5ceaa3055cd8cf86796053a3293a80ecb2268ea1"
+  },
+  {
+    "file": "commons-lang3.jar",
+    "project": "apache-commons-lang3",
+    "version": "3.17.0",
+    "url": "https://repo.maven.apache.org/maven2/org/apache/commons/commons-lang3/3.17.0/commons-lang3-3.17.0.jar",
+    "sha256": "6ee731df5c8e5a2976a1ca023b6bb320ea8d3539fbe64c8a1d5cb765127c33b4"
+  },
+  {
+    "file": "legacy-proxyctl.jar",
+    "project": "ProxyCtl",
+    "version": "0.1.0-rc.1",
+    "url": "https://github.com/uDevStudio/proxyctl/releases/download/v0.1.0-rc.1/proxyctl.jar",
+    "sha256": "4d9353b213622f6d61b890074c18f1f68c689ca106ce9bda5313391e1b910894"
   }
 ]

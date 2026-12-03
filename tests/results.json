@@ -1,443 +1,1011 @@
 {
-  "summary": {
-    "utility_sha256": "4d9353b213622f6d61b890074c18f1f68c689ca106ce9bda5313391e1b910894",
-    "real_plugin_reload_cycles": 150,
-    "fixture_reload_cycles": 48,
-    "expected_failure_scenarios": 21,
-    "expected_scenarios_passed": true,
-    "startup_status_requests": 5216,
-    "fixture_status_requests": 3103,
-    "campaign_date": "2026-12-03",
-    "environment": {
-      "os": "Windows",
-      "jvm": "Amazon Corretto 25.0.5.1",
-      "initial_heap_mib": 128,
-      "maximum_heap_mib": 512,
-      "protocol_peer": "Minimal Minecraft 1.8 Python backend and client"
+  "release": "0.2.0-rc.1",
+  "platforms": {
+    "windows": {
+      "summary": {
+        "utility_sha256": "1fda9aaa3f62d472a10598f11072a4d524176f3c5e9b611cd6d2ea9263dec355",
+        "os": "Windows",
+        "release": "0.2.0-rc.1",
+        "real_plugin_reload_cycles": 150,
+        "fixture_reload_cycles": 48,
+        "expected_failure_scenarios": 21,
+        "expected_scenarios_passed": true,
+        "review_regressions": 13,
+        "linux_isolation_regressions": 0,
+        "startup_status_requests": 5841,
+        "fixture_status_requests": 2945,
+        "campaign_date": "2026-12-03",
+        "jvm": "Corretto 25.0.5.1"
+      },
+      "real_plugins": [
+        {
+          "proxy": "velocity34",
+          "plugin": "minimotd",
+          "status": "PASS",
+          "cycles": 5
+        },
+        {
+          "proxy": "velocity34",
+          "plugin": "maintenance",
+          "status": "PASS",
+          "cycles": 5
+        },
+        {
+          "proxy": "velocity42",
+          "plugin": "minimotd",
+          "status": "PASS",
+          "cycles": 5
+        },
+        {
+          "proxy": "velocity42",
+          "plugin": "maintenance",
+          "status": "PASS",
+          "cycles": 5
+        },
+        {
+          "proxy": "bungee",
+          "plugin": "maintenance",
+          "status": "PASS",
+          "cycles": 5
+        },
+        {
+          "proxy": "waterfall",
+          "plugin": "maintenance",
+          "status": "PASS",
+          "cycles": 5
+        }
+      ],
+      "fixture_version_swaps": [
+        {
+          "proxy": "velocity34",
+          "status": "PASS",
+          "cycles": 12,
+          "online_players": 1,
+          "pings": 723,
+          "p99_status_ms": 13.903799932450056
+        },
+        {
+          "proxy": "velocity42",
+          "status": "PASS",
+          "cycles": 12,
+          "online_players": 1,
+          "pings": 755,
+          "p99_status_ms": 12.588599929586053
+        },
+        {
+          "proxy": "bungee",
+          "status": "PASS",
+          "cycles": 12,
+          "online_players": 1,
+          "pings": 738,
+          "p99_status_ms": 13.06909997947514
+        },
+        {
+          "proxy": "waterfall",
+          "status": "PASS",
+          "cycles": 12,
+          "online_players": 1,
+          "pings": 729,
+          "p99_status_ms": 12.595799984410405
+        }
+      ],
+      "failure_scenarios": [
+        {
+          "proxy": "velocity34",
+          "scenario": "preflight",
+          "status": "PASS"
+        },
+        {
+          "proxy": "velocity34",
+          "scenario": "constructor-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "velocity34",
+          "scenario": "initialize-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "velocity34",
+          "scenario": "shutdown-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "velocity34",
+          "scenario": "thread-leak",
+          "status": "PASS"
+        },
+        {
+          "proxy": "velocity42",
+          "scenario": "preflight",
+          "status": "PASS"
+        },
+        {
+          "proxy": "velocity42",
+          "scenario": "constructor-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "velocity42",
+          "scenario": "initialize-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "velocity42",
+          "scenario": "shutdown-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "velocity42",
+          "scenario": "thread-leak",
+          "status": "PASS"
+        },
+        {
+          "proxy": "bungee",
+          "scenario": "preflight",
+          "status": "PASS"
+        },
+        {
+          "proxy": "bungee",
+          "scenario": "constructor-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "bungee",
+          "scenario": "initialize-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "bungee",
+          "scenario": "shutdown-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "bungee",
+          "scenario": "thread-leak",
+          "status": "PASS"
+        },
+        {
+          "proxy": "waterfall",
+          "scenario": "preflight",
+          "status": "PASS"
+        },
+        {
+          "proxy": "waterfall",
+          "scenario": "constructor-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "waterfall",
+          "scenario": "initialize-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "waterfall",
+          "scenario": "shutdown-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "waterfall",
+          "scenario": "thread-leak",
+          "status": "PASS"
+        }
+      ],
+      "startup_loaded_plugins": [
+        {
+          "proxy": "velocity34",
+          "status": "PASS",
+          "cycles_per_plugin": 20,
+          "plugins": [
+            "maintenance",
+            "minimotd-velocity"
+          ],
+          "pings": 1671,
+          "p99_status_ms": 24.701999966055155,
+          "bot_errors": [],
+          "memory_samples": [
+            {
+              "cycle": 1,
+              "heap_used_bytes": 30025792,
+              "metaspace_used_bytes": 43286928,
+              "live_threads": 54,
+              "loaded_classes": 9304,
+              "unloaded_classes_total": 816,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 2
+            },
+            {
+              "cycle": 5,
+              "heap_used_bytes": 30210480,
+              "metaspace_used_bytes": 44272288,
+              "live_threads": 53,
+              "loaded_classes": 9359,
+              "unloaded_classes_total": 4033,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 2
+            },
+            {
+              "cycle": 10,
+              "heap_used_bytes": 29276000,
+              "metaspace_used_bytes": 44636040,
+              "live_threads": 53,
+              "loaded_classes": 9395,
+              "unloaded_classes_total": 8063,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 2
+            },
+            {
+              "cycle": 20,
+              "heap_used_bytes": 29366232,
+              "metaspace_used_bytes": 45041440,
+              "live_threads": 53,
+              "loaded_classes": 9404,
+              "unloaded_classes_total": 16117,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 2
+            }
+          ]
+        },
+        {
+          "proxy": "velocity42",
+          "status": "PASS",
+          "cycles_per_plugin": 20,
+          "plugins": [
+            "maintenance",
+            "minimotd-velocity"
+          ],
+          "pings": 1596,
+          "p99_status_ms": 21.697500022128224,
+          "bot_errors": [],
+          "memory_samples": [
+            {
+              "cycle": 1,
+              "heap_used_bytes": 23147864,
+              "metaspace_used_bytes": 43766272,
+              "live_threads": 54,
+              "loaded_classes": 9378,
+              "unloaded_classes_total": 555,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 2
+            },
+            {
+              "cycle": 5,
+              "heap_used_bytes": 22219936,
+              "metaspace_used_bytes": 44776632,
+              "live_threads": 55,
+              "loaded_classes": 9437,
+              "unloaded_classes_total": 2735,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 2
+            },
+            {
+              "cycle": 10,
+              "heap_used_bytes": 21195864,
+              "metaspace_used_bytes": 45170096,
+              "live_threads": 54,
+              "loaded_classes": 9470,
+              "unloaded_classes_total": 5475,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 2
+            },
+            {
+              "cycle": 20,
+              "heap_used_bytes": 21250152,
+              "metaspace_used_bytes": 45583024,
+              "live_threads": 53,
+              "loaded_classes": 9481,
+              "unloaded_classes_total": 10935,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 2
+            }
+          ]
+        },
+        {
+          "proxy": "bungee",
+          "status": "PASS",
+          "cycles_per_plugin": 20,
+          "plugins": [
+            "Maintenance"
+          ],
+          "pings": 1287,
+          "p99_status_ms": 20.09959996212274,
+          "bot_errors": [],
+          "memory_samples": [
+            {
+              "cycle": 1,
+              "heap_used_bytes": 29677496,
+              "metaspace_used_bytes": 33086032,
+              "live_threads": 50,
+              "loaded_classes": 7255,
+              "unloaded_classes_total": 473,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 1
+            },
+            {
+              "cycle": 5,
+              "heap_used_bytes": 27581320,
+              "metaspace_used_bytes": 33745992,
+              "live_threads": 50,
+              "loaded_classes": 7289,
+              "unloaded_classes_total": 2345,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 1
+            },
+            {
+              "cycle": 10,
+              "heap_used_bytes": 27594360,
+              "metaspace_used_bytes": 33935744,
+              "live_threads": 50,
+              "loaded_classes": 7291,
+              "unloaded_classes_total": 4685,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 1
+            },
+            {
+              "cycle": 20,
+              "heap_used_bytes": 27609576,
+              "metaspace_used_bytes": 34148056,
+              "live_threads": 50,
+              "loaded_classes": 7299,
+              "unloaded_classes_total": 9365,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 1
+            }
+          ]
+        },
+        {
+          "proxy": "waterfall",
+          "status": "PASS",
+          "cycles_per_plugin": 20,
+          "plugins": [
+            "Maintenance"
+          ],
+          "pings": 1287,
+          "p99_status_ms": 22.797599900513887,
+          "bot_errors": [],
+          "memory_samples": [
+            {
+              "cycle": 1,
+              "heap_used_bytes": 31175504,
+              "metaspace_used_bytes": 36092824,
+              "live_threads": 48,
+              "loaded_classes": 7745,
+              "unloaded_classes_total": 471,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 1
+            },
+            {
+              "cycle": 5,
+              "heap_used_bytes": 29224168,
+              "metaspace_used_bytes": 36781792,
+              "live_threads": 48,
+              "loaded_classes": 7779,
+              "unloaded_classes_total": 2343,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 1
+            },
+            {
+              "cycle": 10,
+              "heap_used_bytes": 29254616,
+              "metaspace_used_bytes": 36935592,
+              "live_threads": 48,
+              "loaded_classes": 7782,
+              "unloaded_classes_total": 4683,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 1
+            },
+            {
+              "cycle": 20,
+              "heap_used_bytes": 29263624,
+              "metaspace_used_bytes": 37173048,
+              "live_threads": 48,
+              "loaded_classes": 7789,
+              "unloaded_classes_total": 9363,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 1
+            }
+          ]
+        }
+      ],
+      "deadline": {
+        "status": "PASS",
+        "elapsed_seconds": 2.202999999979511,
+        "mutation_blocked": true
+      },
+      "final_regression": {
+        "status": "PASS",
+        "json_output": true,
+        "core_command_ownership": true,
+        "reload_after_final_build": true
+      },
+      "optional_shutdown_baseline": [
+        {
+          "run": 0,
+          "agent_loaded": false,
+          "exit_code": 0,
+          "filehandler_error": false
+        },
+        {
+          "run": 1,
+          "agent_loaded": false,
+          "exit_code": 0,
+          "filehandler_error": false
+        },
+        {
+          "run": 2,
+          "agent_loaded": false,
+          "exit_code": 0,
+          "filehandler_error": false
+        }
+      ],
+      "review_regressions": [
+        {
+          "scenario": "bungee-libraries",
+          "status": "PASS"
+        },
+        {
+          "scenario": "waterfall-libraries",
+          "status": "PASS"
+        },
+        {
+          "scenario": "velocity34-rapid",
+          "status": "PASS"
+        },
+        {
+          "scenario": "velocity42-rapid",
+          "status": "PASS"
+        },
+        {
+          "scenario": "bungee-rapid",
+          "status": "PASS"
+        },
+        {
+          "scenario": "waterfall-rapid",
+          "status": "PASS"
+        },
+        {
+          "scenario": "velocity-context",
+          "status": "PASS"
+        },
+        {
+          "scenario": "velocity-tccl",
+          "status": "PASS"
+        },
+        {
+          "scenario": "velocity-slow",
+          "status": "PASS"
+        },
+        {
+          "scenario": "velocity-cancelled-init",
+          "status": "PASS"
+        },
+        {
+          "scenario": "velocity-version",
+          "status": "PASS"
+        },
+        {
+          "scenario": "velocity-legacy",
+          "status": "PASS"
+        },
+        {
+          "scenario": "velocity-capacity",
+          "status": "PASS"
+        }
+      ],
+      "linux_isolation": [],
+      "known_issues": [
+        "Independent review identified the BungeeCord shutdown FileHandler error as a JDK 25 StreamHandler/LogDispatcher close-versus-publish race; no ProxyCtl patch is applied to JDK or proxy logging"
+      ]
+    },
+    "linux": {
+      "summary": {
+        "utility_sha256": "5651ccd0da683d8a0a2eec55072b04933915fd3f0a6d3fbb84a9d389efaffa98",
+        "os": "Linux",
+        "release": "0.2.0-rc.1",
+        "real_plugin_reload_cycles": 150,
+        "fixture_reload_cycles": 48,
+        "expected_failure_scenarios": 21,
+        "expected_scenarios_passed": true,
+        "review_regressions": 13,
+        "linux_isolation_regressions": 3,
+        "startup_status_requests": 5488,
+        "fixture_status_requests": 2454,
+        "campaign_date": "2026-12-03",
+        "jvm": "OpenJDK 25.0.5.1, Ubuntu 26.04 under WSL2"
+      },
+      "real_plugins": [
+        {
+          "proxy": "velocity34",
+          "plugin": "minimotd",
+          "status": "PASS",
+          "cycles": 5
+        },
+        {
+          "proxy": "velocity34",
+          "plugin": "maintenance",
+          "status": "PASS",
+          "cycles": 5
+        },
+        {
+          "proxy": "velocity42",
+          "plugin": "minimotd",
+          "status": "PASS",
+          "cycles": 5
+        },
+        {
+          "proxy": "velocity42",
+          "plugin": "maintenance",
+          "status": "PASS",
+          "cycles": 5
+        },
+        {
+          "proxy": "bungee",
+          "plugin": "maintenance",
+          "status": "PASS",
+          "cycles": 5
+        },
+        {
+          "proxy": "waterfall",
+          "plugin": "maintenance",
+          "status": "PASS",
+          "cycles": 5
+        }
+      ],
+      "fixture_version_swaps": [
+        {
+          "proxy": "velocity34",
+          "status": "PASS",
+          "cycles": 12,
+          "online_players": 1,
+          "pings": 614,
+          "p99_status_ms": 14.675303944386542
+        },
+        {
+          "proxy": "velocity42",
+          "status": "PASS",
+          "cycles": 12,
+          "online_players": 1,
+          "pings": 614,
+          "p99_status_ms": 9.309293003752828
+        },
+        {
+          "proxy": "bungee",
+          "status": "PASS",
+          "cycles": 12,
+          "online_players": 1,
+          "pings": 614,
+          "p99_status_ms": 13.303318060934544
+        },
+        {
+          "proxy": "waterfall",
+          "status": "PASS",
+          "cycles": 12,
+          "online_players": 1,
+          "pings": 612,
+          "p99_status_ms": 6.943998043425381
+        }
+      ],
+      "failure_scenarios": [
+        {
+          "proxy": "velocity34",
+          "scenario": "preflight",
+          "status": "PASS"
+        },
+        {
+          "proxy": "velocity34",
+          "scenario": "constructor-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "velocity34",
+          "scenario": "initialize-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "velocity34",
+          "scenario": "shutdown-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "velocity34",
+          "scenario": "thread-leak",
+          "status": "PASS"
+        },
+        {
+          "proxy": "velocity42",
+          "scenario": "preflight",
+          "status": "PASS"
+        },
+        {
+          "proxy": "velocity42",
+          "scenario": "constructor-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "velocity42",
+          "scenario": "initialize-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "velocity42",
+          "scenario": "shutdown-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "velocity42",
+          "scenario": "thread-leak",
+          "status": "PASS"
+        },
+        {
+          "proxy": "bungee",
+          "scenario": "preflight",
+          "status": "PASS"
+        },
+        {
+          "proxy": "bungee",
+          "scenario": "constructor-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "bungee",
+          "scenario": "initialize-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "bungee",
+          "scenario": "shutdown-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "bungee",
+          "scenario": "thread-leak",
+          "status": "PASS"
+        },
+        {
+          "proxy": "waterfall",
+          "scenario": "preflight",
+          "status": "PASS"
+        },
+        {
+          "proxy": "waterfall",
+          "scenario": "constructor-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "waterfall",
+          "scenario": "initialize-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "waterfall",
+          "scenario": "shutdown-failure",
+          "status": "PASS"
+        },
+        {
+          "proxy": "waterfall",
+          "scenario": "thread-leak",
+          "status": "PASS"
+        }
+      ],
+      "startup_loaded_plugins": [
+        {
+          "proxy": "velocity34",
+          "status": "PASS",
+          "cycles_per_plugin": 20,
+          "plugins": [
+            "maintenance",
+            "minimotd-velocity"
+          ],
+          "pings": 1548,
+          "p99_status_ms": 22.968232980929315,
+          "bot_errors": [],
+          "memory_samples": [
+            {
+              "cycle": 1,
+              "heap_used_bytes": 24997760,
+              "metaspace_used_bytes": 43016096,
+              "live_threads": 56,
+              "loaded_classes": 9274,
+              "unloaded_classes_total": 812,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 2
+            },
+            {
+              "cycle": 5,
+              "heap_used_bytes": 24114512,
+              "metaspace_used_bytes": 43972144,
+              "live_threads": 56,
+              "loaded_classes": 9325,
+              "unloaded_classes_total": 4044,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 2
+            },
+            {
+              "cycle": 10,
+              "heap_used_bytes": 24176912,
+              "metaspace_used_bytes": 44422472,
+              "live_threads": 56,
+              "loaded_classes": 9365,
+              "unloaded_classes_total": 8083,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 2
+            },
+            {
+              "cycle": 20,
+              "heap_used_bytes": 24270472,
+              "metaspace_used_bytes": 44795720,
+              "live_threads": 56,
+              "loaded_classes": 9375,
+              "unloaded_classes_total": 16162,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 2
+            }
+          ]
+        },
+        {
+          "proxy": "velocity42",
+          "status": "PASS",
+          "cycles_per_plugin": 20,
+          "plugins": [
+            "maintenance",
+            "minimotd-velocity"
+          ],
+          "pings": 1494,
+          "p99_status_ms": 21.939125028438866,
+          "bot_errors": [],
+          "memory_samples": [
+            {
+              "cycle": 1,
+              "heap_used_bytes": 23412856,
+              "metaspace_used_bytes": 43551648,
+              "live_threads": 56,
+              "loaded_classes": 9344,
+              "unloaded_classes_total": 558,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 2
+            },
+            {
+              "cycle": 5,
+              "heap_used_bytes": 22395968,
+              "metaspace_used_bytes": 44436136,
+              "live_threads": 56,
+              "loaded_classes": 9398,
+              "unloaded_classes_total": 2756,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 2
+            },
+            {
+              "cycle": 10,
+              "heap_used_bytes": 22451952,
+              "metaspace_used_bytes": 44928560,
+              "live_threads": 57,
+              "loaded_classes": 9438,
+              "unloaded_classes_total": 5505,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 2
+            },
+            {
+              "cycle": 20,
+              "heap_used_bytes": 22463544,
+              "metaspace_used_bytes": 45355272,
+              "live_threads": 57,
+              "loaded_classes": 9455,
+              "unloaded_classes_total": 10998,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 2
+            }
+          ]
+        },
+        {
+          "proxy": "bungee",
+          "status": "PASS",
+          "cycles_per_plugin": 20,
+          "plugins": [
+            "Maintenance"
+          ],
+          "pings": 1230,
+          "p99_status_ms": 15.86077397223562,
+          "bot_errors": [],
+          "memory_samples": [
+            {
+              "cycle": 1,
+              "heap_used_bytes": 30023928,
+              "metaspace_used_bytes": 32854384,
+              "live_threads": 51,
+              "loaded_classes": 7195,
+              "unloaded_classes_total": 471,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 1
+            },
+            {
+              "cycle": 5,
+              "heap_used_bytes": 27982976,
+              "metaspace_used_bytes": 33456600,
+              "live_threads": 51,
+              "loaded_classes": 7229,
+              "unloaded_classes_total": 2343,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 1
+            },
+            {
+              "cycle": 10,
+              "heap_used_bytes": 27998888,
+              "metaspace_used_bytes": 33664496,
+              "live_threads": 51,
+              "loaded_classes": 7231,
+              "unloaded_classes_total": 4683,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 1
+            },
+            {
+              "cycle": 20,
+              "heap_used_bytes": 28016464,
+              "metaspace_used_bytes": 33890168,
+              "live_threads": 51,
+              "loaded_classes": 7241,
+              "unloaded_classes_total": 9363,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 1
+            }
+          ]
+        },
+        {
+          "proxy": "waterfall",
+          "status": "PASS",
+          "cycles_per_plugin": 20,
+          "plugins": [
+            "Maintenance"
+          ],
+          "pings": 1216,
+          "p99_status_ms": 13.236572034657001,
+          "bot_errors": [],
+          "memory_samples": [
+            {
+              "cycle": 1,
+              "heap_used_bytes": 31757112,
+              "metaspace_used_bytes": 36075152,
+              "live_threads": 48,
+              "loaded_classes": 7721,
+              "unloaded_classes_total": 471,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 1
+            },
+            {
+              "cycle": 5,
+              "heap_used_bytes": 30780104,
+              "metaspace_used_bytes": 36720224,
+              "live_threads": 48,
+              "loaded_classes": 7755,
+              "unloaded_classes_total": 2343,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 1
+            },
+            {
+              "cycle": 10,
+              "heap_used_bytes": 30787632,
+              "metaspace_used_bytes": 36905824,
+              "live_threads": 48,
+              "loaded_classes": 7758,
+              "unloaded_classes_total": 4683,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 1
+            },
+            {
+              "cycle": 20,
+              "heap_used_bytes": 30801608,
+              "metaspace_used_bytes": 37140160,
+              "live_threads": 48,
+              "loaded_classes": 7765,
+              "unloaded_classes_total": 9363,
+              "retired_loaders_retained": 0,
+              "retired_loaders_tracked": 1
+            }
+          ]
+        }
+      ],
+      "deadline": {
+        "status": "PASS",
+        "elapsed_seconds": 2.140056649921462,
+        "mutation_blocked": true
+      },
+      "final_regression": {
+        "status": "PASS",
+        "json_output": true,
+        "core_command_ownership": true,
+        "reload_after_final_build": true
+      },
+      "optional_shutdown_baseline": null,
+      "review_regressions": [
+        {
+          "scenario": "bungee-libraries",
+          "status": "PASS"
+        },
+        {
+          "scenario": "waterfall-libraries",
+          "status": "PASS"
+        },
+        {
+          "scenario": "velocity34-rapid",
+          "status": "PASS"
+        },
+        {
+          "scenario": "velocity42-rapid",
+          "status": "PASS"
+        },
+        {
+          "scenario": "bungee-rapid",
+          "status": "PASS"
+        },
+        {
+          "scenario": "waterfall-rapid",
+          "status": "PASS"
+        },
+        {
+          "scenario": "velocity-context",
+          "status": "PASS"
+        },
+        {
+          "scenario": "velocity-tccl",
+          "status": "PASS"
+        },
+        {
+          "scenario": "velocity-slow",
+          "status": "PASS"
+        },
+        {
+          "scenario": "velocity-cancelled-init",
+          "status": "PASS"
+        },
+        {
+          "scenario": "velocity-version",
+          "status": "PASS"
+        },
+        {
+          "scenario": "velocity-legacy",
+          "status": "PASS"
+        },
+        {
+          "scenario": "velocity-capacity",
+          "status": "PASS"
+        }
+      ],
+      "linux_isolation": [
+        {
+          "scenario": "cross-user",
+          "status": "PASS",
+          "controller_uid": 0,
+          "target_user": "nobody",
+          "different_pid_namespace": false,
+          "first_reply_seconds": 0.3736983719281852
+        },
+        {
+          "scenario": "private-tmp",
+          "status": "PASS",
+          "controller_uid": 0,
+          "target_user": "nobody",
+          "different_pid_namespace": false,
+          "first_reply_seconds": 0.3591735049849376
+        },
+        {
+          "scenario": "pid-and-mount-namespace",
+          "status": "PASS",
+          "controller_uid": 0,
+          "target_user": "nobody",
+          "different_pid_namespace": true,
+          "first_reply_seconds": 0.3595205870224163
+        }
+      ],
+      "known_issues": [
+        "Independent review identified the BungeeCord shutdown FileHandler error as a JDK 25 StreamHandler/LogDispatcher close-versus-publish race; no ProxyCtl patch is applied to JDK or proxy logging"
+      ]
     }
   },
-  "real_plugins": [
-    {
-      "proxy": "velocity34",
-      "plugin": "minimotd",
-      "status": "PASS",
-      "cycles": 5
-    },
-    {
-      "proxy": "velocity34",
-      "plugin": "maintenance",
-      "status": "PASS",
-      "cycles": 5
-    },
-    {
-      "proxy": "velocity42",
-      "plugin": "minimotd",
-      "status": "PASS",
-      "cycles": 5
-    },
-    {
-      "proxy": "velocity42",
-      "plugin": "maintenance",
-      "status": "PASS",
-      "cycles": 5
-    },
-    {
-      "proxy": "bungee",
-      "plugin": "maintenance",
-      "status": "PASS",
-      "cycles": 5
-    },
-    {
-      "proxy": "waterfall",
-      "plugin": "maintenance",
-      "status": "PASS",
-      "cycles": 5
-    }
-  ],
-  "fixture_version_swaps": [
-    {
-      "proxy": "velocity34",
-      "status": "PASS",
-      "cycles": 12,
-      "online_players": 1,
-      "pings": 813,
-      "p99_status_ms": 14.927700045518577
-    },
-    {
-      "proxy": "velocity42",
-      "status": "PASS",
-      "cycles": 12,
-      "online_players": 1,
-      "pings": 787,
-      "p99_status_ms": 14.888399979099631
-    },
-    {
-      "proxy": "bungee",
-      "status": "PASS",
-      "cycles": 12,
-      "online_players": 1,
-      "pings": 780,
-      "p99_status_ms": 13.196900021284819
-    },
-    {
-      "proxy": "waterfall",
-      "status": "PASS",
-      "cycles": 12,
-      "online_players": 1,
-      "pings": 723,
-      "p99_status_ms": 12.432600022293627
-    }
-  ],
-  "failure_scenarios": [
-    {
-      "proxy": "velocity34",
-      "scenario": "preflight",
-      "status": "PASS"
-    },
-    {
-      "proxy": "velocity34",
-      "scenario": "constructor-failure",
-      "status": "PASS"
-    },
-    {
-      "proxy": "velocity34",
-      "scenario": "initialize-failure",
-      "status": "PASS"
-    },
-    {
-      "proxy": "velocity34",
-      "scenario": "shutdown-failure",
-      "status": "PASS"
-    },
-    {
-      "proxy": "velocity34",
-      "scenario": "thread-leak",
-      "status": "PASS"
-    },
-    {
-      "proxy": "velocity42",
-      "scenario": "preflight",
-      "status": "PASS"
-    },
-    {
-      "proxy": "velocity42",
-      "scenario": "constructor-failure",
-      "status": "PASS"
-    },
-    {
-      "proxy": "velocity42",
-      "scenario": "initialize-failure",
-      "status": "PASS"
-    },
-    {
-      "proxy": "velocity42",
-      "scenario": "shutdown-failure",
-      "status": "PASS"
-    },
-    {
-      "proxy": "velocity42",
-      "scenario": "thread-leak",
-      "status": "PASS"
-    },
-    {
-      "proxy": "bungee",
-      "scenario": "preflight",
-      "status": "PASS"
-    },
-    {
-      "proxy": "bungee",
-      "scenario": "constructor-failure",
-      "status": "PASS"
-    },
-    {
-      "proxy": "bungee",
-      "scenario": "initialize-failure",
-      "status": "PASS"
-    },
-    {
-      "proxy": "bungee",
-      "scenario": "shutdown-failure",
-      "status": "PASS"
-    },
-    {
-      "proxy": "bungee",
-      "scenario": "thread-leak",
-      "status": "PASS"
-    },
-    {
-      "proxy": "waterfall",
-      "scenario": "preflight",
-      "status": "PASS"
-    },
-    {
-      "proxy": "waterfall",
-      "scenario": "constructor-failure",
-      "status": "PASS"
-    },
-    {
-      "proxy": "waterfall",
-      "scenario": "initialize-failure",
-      "status": "PASS"
-    },
-    {
-      "proxy": "waterfall",
-      "scenario": "shutdown-failure",
-      "status": "PASS"
-    },
-    {
-      "proxy": "waterfall",
-      "scenario": "thread-leak",
-      "status": "PASS"
-    }
-  ],
-  "startup_loaded_plugins": [
-    {
-      "proxy": "velocity34",
-      "status": "PASS",
-      "cycles_per_plugin": 20,
-      "plugins": [
-        "maintenance",
-        "minimotd-velocity"
-      ],
-      "pings": 1532,
-      "p99_status_ms": 26.62129991222173,
-      "bot_errors": [],
-      "memory_samples": [
-        {
-          "cycle": 1,
-          "heap_used_bytes": 29810440,
-          "metaspace_used_bytes": 43067184,
-          "live_threads": 55,
-          "loaded_classes": 9265,
-          "unloaded_classes_total": 815,
-          "retired_loaders_retained": 0,
-          "retired_loaders_tracked": 2
-        },
-        {
-          "cycle": 5,
-          "heap_used_bytes": 28928392,
-          "metaspace_used_bytes": 43939712,
-          "live_threads": 54,
-          "loaded_classes": 9309,
-          "unloaded_classes_total": 4032,
-          "retired_loaders_retained": 0,
-          "retired_loaders_tracked": 10
-        },
-        {
-          "cycle": 10,
-          "heap_used_bytes": 28923896,
-          "metaspace_used_bytes": 44325112,
-          "live_threads": 56,
-          "loaded_classes": 9331,
-          "unloaded_classes_total": 8052,
-          "retired_loaders_retained": 0,
-          "retired_loaders_tracked": 20
-        },
-        {
-          "cycle": 20,
-          "heap_used_bytes": 28982232,
-          "metaspace_used_bytes": 44693040,
-          "live_threads": 54,
-          "loaded_classes": 9337,
-          "unloaded_classes_total": 16101,
-          "retired_loaders_retained": 0,
-          "retired_loaders_tracked": 40
-        }
-      ]
-    },
-    {
-      "proxy": "velocity42",
-      "status": "PASS",
-      "cycles_per_plugin": 20,
-      "plugins": [
-        "maintenance",
-        "minimotd-velocity"
-      ],
-      "pings": 1375,
-      "p99_status_ms": 27.191199944354594,
-      "bot_errors": [],
-      "memory_samples": [
-        {
-          "cycle": 1,
-          "heap_used_bytes": 23131112,
-          "metaspace_used_bytes": 43612920,
-          "live_threads": 55,
-          "loaded_classes": 9343,
-          "unloaded_classes_total": 554,
-          "retired_loaders_retained": 0,
-          "retired_loaders_tracked": 2
-        },
-        {
-          "cycle": 5,
-          "heap_used_bytes": 23150368,
-          "metaspace_used_bytes": 44491736,
-          "live_threads": 54,
-          "loaded_classes": 9392,
-          "unloaded_classes_total": 2739,
-          "retired_loaders_retained": 0,
-          "retired_loaders_tracked": 10
-        },
-        {
-          "cycle": 10,
-          "heap_used_bytes": 23172016,
-          "metaspace_used_bytes": 44863744,
-          "live_threads": 54,
-          "loaded_classes": 9409,
-          "unloaded_classes_total": 5469,
-          "retired_loaders_retained": 0,
-          "retired_loaders_tracked": 20
-        },
-        {
-          "cycle": 20,
-          "heap_used_bytes": 23211672,
-          "metaspace_used_bytes": 45273568,
-          "live_threads": 54,
-          "loaded_classes": 9424,
-          "unloaded_classes_total": 10925,
-          "retired_loaders_retained": 0,
-          "retired_loaders_tracked": 40
-        }
-      ]
-    },
-    {
-      "proxy": "bungee",
-      "status": "PASS",
-      "cycles_per_plugin": 20,
-      "plugins": [
-        "Maintenance"
-      ],
-      "pings": 1183,
-      "p99_status_ms": 23.507700068876147,
-      "bot_errors": [],
-      "memory_samples": [
-        {
-          "cycle": 1,
-          "heap_used_bytes": 28261888,
-          "metaspace_used_bytes": 33039400,
-          "live_threads": 51,
-          "loaded_classes": 7222,
-          "unloaded_classes_total": 473,
-          "retired_loaders_retained": 0,
-          "retired_loaders_tracked": 1
-        },
-        {
-          "cycle": 5,
-          "heap_used_bytes": 27236736,
-          "metaspace_used_bytes": 33609064,
-          "live_threads": 51,
-          "loaded_classes": 7266,
-          "unloaded_classes_total": 2345,
-          "retired_loaders_retained": 0,
-          "retired_loaders_tracked": 5
-        },
-        {
-          "cycle": 10,
-          "heap_used_bytes": 27242304,
-          "metaspace_used_bytes": 33769664,
-          "live_threads": 51,
-          "loaded_classes": 7268,
-          "unloaded_classes_total": 4685,
-          "retired_loaders_retained": 0,
-          "retired_loaders_tracked": 10
-        },
-        {
-          "cycle": 20,
-          "heap_used_bytes": 27262504,
-          "metaspace_used_bytes": 33976392,
-          "live_threads": 51,
-          "loaded_classes": 7272,
-          "unloaded_classes_total": 9365,
-          "retired_loaders_retained": 0,
-          "retired_loaders_tracked": 20
-        }
-      ]
-    },
-    {
-      "proxy": "waterfall",
-      "status": "PASS",
-      "cycles_per_plugin": 20,
-      "plugins": [
-        "Maintenance"
-      ],
-      "pings": 1126,
-      "p99_status_ms": 20.829999935813248,
-      "bot_errors": [],
-      "memory_samples": [
-        {
-          "cycle": 1,
-          "heap_used_bytes": 29860424,
-          "metaspace_used_bytes": 35929976,
-          "live_threads": 49,
-          "loaded_classes": 7709,
-          "unloaded_classes_total": 471,
-          "retired_loaders_retained": 0,
-          "retired_loaders_tracked": 1
-        },
-        {
-          "cycle": 5,
-          "heap_used_bytes": 28861616,
-          "metaspace_used_bytes": 36610272,
-          "live_threads": 49,
-          "loaded_classes": 7752,
-          "unloaded_classes_total": 2343,
-          "retired_loaders_retained": 0,
-          "retired_loaders_tracked": 5
-        },
-        {
-          "cycle": 10,
-          "heap_used_bytes": 28885496,
-          "metaspace_used_bytes": 36760584,
-          "live_threads": 49,
-          "loaded_classes": 7754,
-          "unloaded_classes_total": 4683,
-          "retired_loaders_retained": 0,
-          "retired_loaders_tracked": 10
-        },
-        {
-          "cycle": 20,
-          "heap_used_bytes": 28893520,
-          "metaspace_used_bytes": 36934032,
-          "live_threads": 49,
-          "loaded_classes": 7756,
-          "unloaded_classes_total": 9363,
-          "retired_loaders_retained": 0,
-          "retired_loaders_tracked": 20
-        }
-      ]
-    }
-  ],
-  "deadline": {
-    "status": "PASS",
-    "elapsed_seconds": 60.26599999994505,
-    "mutation_blocked": true
-  },
-  "final_regression": {
-    "status": "PASS",
-    "json_output": true,
-    "core_command_ownership": true,
-    "reload_after_final_build": true
-  },
-  "optional_shutdown_baseline": [
-    {
-      "run": 0,
-      "agent_loaded": false,
-      "exit_code": 0,
-      "filehandler_error": false
-    },
-    {
-      "run": 1,
-      "agent_loaded": false,
-      "exit_code": 0,
-      "filehandler_error": false
-    },
-    {
-      "run": 2,
-      "agent_loaded": false,
-      "exit_code": 0,
-      "filehandler_error": false
-    }
-  ],
-  "known_issues": [
-    "BungeeCord FileHandler.publish NullPointerException during final shutdown; not observed during reload; root cause unresolved"
-  ]
+  "source_build_identity": "6bc14cd90c5d888737a0be06d746ed6c2e7bd87247d0eb39036e9c14770d0191",
+  "independent_review_logging_baseline": {
+    "jdk25_errors": 5,
+    "jdk25_runs": 15,
+    "jdk21_errors": 0,
+    "jdk21_runs": 15,
+    "attribution": "JDK StreamHandler formatting outside its monitor races with BungeeCord LogDispatcher handler shutdown; supplied by independent review and corroborated by inspecting installed JDK 25 source"
+  }
 }

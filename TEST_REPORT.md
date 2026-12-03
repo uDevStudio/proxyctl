@@ -1,155 +1,145 @@
-# ProxyCtl validation report
+# ProxyCtl 0.2.0-rc.1 validation report
 
-This report records the local integration campaign performed on December 3, 2026. It is a historical result for the specified artifacts and environment, not a certification of universal production safety.
+Validation date: December 3, 2026. This report separates the original 0.1 campaign, the independent review, and the 0.2 regression campaign. It is not a certification of universal production safety.
 
-## Environment and artifacts
+## Environments and exact artifacts
 
-- Operating system: Windows.
-- JVM: Amazon Corretto 25.0.5.1.
-- Proxy JVM heap: 128 MiB initial, 512 MiB maximum.
-- Diagnostic configuration: dynamic agents enabled, Native Memory Tracking in summary mode, and class-unload logging.
-- Network exposure: localhost only.
-- Traffic peers: a minimal Minecraft 1.8 protocol backend and client implemented in Python.
-- Workload: one connected play-state client, keepalive exchange, plugin activity, and two concurrent status-request workers.
+| Environment | JVM | Proxy integration |
+|---|---|---|
+| Windows | Amazon Corretto 25.0.5.1 | Full main and review suites |
+| Ubuntu 26.04 under WSL2 | OpenJDK 25.0.5.1 | Full main/review suites and root-to-nobody isolation |
 
-| Proxy | Tested build | Successfully reloaded plugins |
+Proxy JVMs used 128 MiB initial / 512 MiB maximum heap, localhost listeners, and the pinned artifacts in [tests/artifacts.json](tests/artifacts.json). JDK 25 was selected explicitly; Velocity 4.2.0 was not run on Java 21. Linux validation used a private extracted JDK rather than changing the default system JDK.
+
+| Proxy | Build | Successfully reloaded real plugins |
 |---|---|---|
 | Velocity | 3.4.0 build 566 | MiniMOTD 2.2.5; Maintenance 4.3.0 |
 | Velocity | 4.2.0 build 30 | MiniMOTD 2.2.5; Maintenance 5.1.1 |
-| BungeeCord | Build 2111, commit `55e1b0b` | Maintenance 5.1.1 |
-| Waterfall | 1.21 build 615 | Maintenance 5.1.1 |
+| BungeeCord | Build 2111 | Maintenance 5.1.1; separate libraries fixture |
+| Waterfall | 1.21 build 615 | Maintenance 5.1.1; separate libraries fixture |
 
-The exact URLs and SHA-256 values are pinned in [tests/artifacts.json](tests/artifacts.json). NullCordX was not tested because no licensed binary was available. Other builds, Linux integration behavior, full Minecraft-server gameplay, and current-generation game protocols were not part of this campaign.
+NullCordX remains untested because no licensed binary was available. Other proxy builds, JVM implementations, collectors, and operating systems are not covered by this matrix.
 
-## Test suites and counts
+## Main suites
 
-| Suite | Coverage | Successful reloads or expected failure scenarios |
-|---|---|---:|
-| Dynamic loading of real plugins | Six proxy/plugin combinations, five reloads each, initially no connected player | 30 reloads |
-| Plugins loaded by the proxy at startup | Same six combinations, twenty reloads each, one connected client | 120 reloads |
-| Fixture version replacement | Four proxies, twelve v1/v2 replacements each, one connected client | 48 reloads |
-| Failure handling | Five scenario groups on each of four proxies | 20 expected failure/refusal scenarios |
-| Operation deadline | Shutdown callback deliberately ignoring interruption | 1 expected timeout scenario |
+The following counts apply separately to Windows and Linux.
 
-The main campaign therefore completed **198 successful reloads** and **21 expected failure/refusal scenarios**. A separate final regression also exercised loading, replacement, unloading, JSON output, command ownership, and collection after the final build. It is not included in the 198-cycle total.
+| Suite | Count per platform |
+|---|---:|
+| Dynamic real-plugin reloads | 30 |
+| Startup-loaded real-plugin reloads with a connected client | 120 |
+| Fixture v1/v2 replacements with a connected client | 48 |
+| Grouped expected refusals/failures | 20 |
+| Total-deadline failure and unrelated-plugin recovery | 1 |
+| Additional independent-review regressions | 13 |
 
-Success means the suite's assertions passed. It does not mean every proxy API, every memory allocation, every possible object root, or every third-party plugin behavior was covered.
+Thus each platform passed 198 reloads in the main campaign and 21 main expected-failure scenarios, followed by thirteen targeted review regressions and a final binary regression. The extra review suite includes additional reloads; it is not folded into the 198-cycle headline.
 
-Compact results and measurements are available in [tests/results.json](tests/results.json). Raw captures are intentionally excluded from Git and release packages.
+The minimal Minecraft 1.8 Python backend/client remained in the play state and answered keepalive packets through the actual proxy. It was not a full Minecraft server or graphical client. Full gameplay, modern game protocols, and high player populations were not tested.
 
-## Connected-client results
+## Connected-client status traffic
 
-In both the fixture and startup-loaded suites, the protocol client remained in the play state through the real proxy and answered keepalive packets. It was checked for disconnect errors after reloads. The backend was a small protocol peer, not a full Minecraft server.
+| Platform | Proxy | Startup-loaded reloads | Status requests | Observed status p99, ms | Client errors |
+|---|---|---:|---:|---:|---:|
+| windows | velocity34 | 40 | 1671 | 24.70 | 0 |
+| windows | velocity42 | 40 | 1596 | 21.70 | 0 |
+| windows | bungee | 20 | 1287 | 20.10 | 0 |
+| windows | waterfall | 20 | 1287 | 22.80 | 0 |
+| linux | velocity34 | 40 | 1548 | 22.97 | 0 |
+| linux | velocity42 | 40 | 1494 | 21.94 | 0 |
+| linux | bungee | 20 | 1230 | 15.86 | 0 |
+| linux | waterfall | 20 | 1216 | 13.24 | 0 |
 
-| Proxy | Startup-loaded plugin reloads | Successful status requests | Observed status p99, ms | Client errors |
-|---|---:|---:|---:|---:|
-| Velocity 3.4.0 | 40 | 1,532 | 26.62 | 0 |
-| Velocity 4.2.0 | 40 | 1,375 | 27.19 | 0 |
-| BungeeCord | 20 | 1,183 | 23.51 | 0 |
-| Waterfall | 20 | 1,126 | 20.83 | 0 |
+Status traffic used two workers, approximately up to 50 requests per second in total. Measurements include local profiling and explicit GC, and are not general packet latency or production throughput guarantees. No client disconnects or status errors were observed in the successful suites.
 
-The startup-loaded suite completed 5,216 successful status requests. The fixture suite completed another 3,103. The workers targeted approximately up to 50 requests per second in total. No status-request errors or client disconnects were observed in the successful recorded suites.
+## Review regressions
 
-These are local status round-trip measurements with profiling and explicit GC enabled. They are not general Minecraft packet-latency measurements, a throughput limit, or a production performance guarantee.
-
-## Fixture resource coverage
-
-The fixture plugins exercised:
-
-- Command registration, aliases, command execution, and version-specific output.
-- Ping listeners and version-specific MOTD changes.
-- A plugin-defined event type on Velocity.
-- Proxy scheduler tasks and independently created scheduled executors.
-- A raw plugin-owned platform thread.
-- A localhost server socket, output file, and direct byte buffer.
-- Velocity lifecycle handlers returning asynchronous continuations.
-- Constructor, initialization, shutdown, and thread-cleanup failure paths.
-
-Assertions checked that the replacement version became observable, scheduled activity ran, the original socket was closed, listeners disappeared after unloading, retired loaders were collected, and the connected protocol client remained connected.
-
-This coverage represents selected resource categories, not a claim that the fixtures cover most of every proxy's API surface.
-
-## Classloader and memory observations
-
-After successful reloads, weak references to retired plugin classloaders were checked after two explicit GC requests. Collection was confirmed for tracked retired loaders in the successful series, including final unloads. The final regression reported zero retained loaders among its three tracked retirements.
-
-JFR recordings, `VM.classloader_stats`, class-unload logs, and Native Memory Tracking baseline/diff captures were collected locally. Their raw files are excluded from the public repository because they are unnecessary for building and can contain environment or application data.
-
-| Proxy | Heap after GC, cycle 5 to 20, MiB | Metaspace, cycle 5 to 20, MiB | Live threads, cycle 5 to 20 |
-|---|---:|---:|---:|
-| Velocity 3.4.0 | 27.59 to 27.64 | 41.90 to 42.62 | 54 to 54 |
-| Velocity 4.2.0 | 22.08 to 22.14 | 42.43 to 43.18 | 54 to 54 |
-| BungeeCord | 25.97 to 26.00 | 32.05 to 32.40 | 51 to 51 |
-| Waterfall | 27.52 to 27.56 | 34.91 to 35.22 | 49 to 49 |
-
-The snapshots show some growth in heap, Metaspace, and JVM service/JIT structures during warmup. They do not prove an indefinitely flat memory plateau or the absence of all native, direct-buffer, registry, or other resource leaks. Native Memory Tracking does not cover every allocation performed by third-party native code.
-
-### Retention discovered during development
-
-Two concrete retention paths were identified with heap dumps and addressed:
-
-1. **bStats dedicated scheduler.** A scheduled executor remained alive after normal plugin registration cleanup. Its thread factory was loaded by the plugin classloader, keeping that loader reachable. Cleanup now shuts down identifiable dedicated executors with that ownership characteristic, disables execution of delayed/periodic scheduled work after shutdown, and waits for termination.
-2. **Guice error-rendering cache.** Formatting a failed-constructor exception populated `StackTraceElements.lineNumbersCache`. A soft-value reference to line-number metadata retained the plugin class. After rendering such errors, cleanup invalidates only diagnostic-cache entries associated with already retired loaders.
-
-These fixes cover the observed implementations and ownership patterns. They are not generic solutions for every executor, cache, or object graph.
-
-## Expected failure behavior
-
-Each proxy ran five grouped scenarios:
-
-| Scenario group | Expected result |
+| Scenario | Demonstrated result |
 |---|---|
-| Preflight conflicts | Refuse missing dependencies, duplicate plugin IDs, and unloading with a loaded dependent; preserve observable behavior of the existing plugin. |
-| Constructor failure | Report failure, attempt available cleanup, avoid reporting a loaded plugin, and block subsequent mutation of that ID. |
-| Initialization failure | Report the callback failure, clean known resources, and block subsequent mutation of that ID. |
-| Shutdown failure | Report incomplete cleanup and refuse another reload. |
-| Leaked plugin thread | Detect the remaining owned thread, refuse successful unload, and block another mutation. |
+| Waterfall and BungeeCord `libraries:` | Commons Lang is present at startup, dynamic load, and repeated reload; no missing StringUtils class |
+| Seven rapid reloads on all four proxies | No fourth-reload refusal solely because old-generation GC had not run |
+| Single-quoted Velocity bind | Initial discovery succeeds without a port override |
+| Leading-zero PID | PID is normalized and JSON remains valid |
+| Constructor and inherited thread context | Non-daemon execution and proxy-core TCCL |
+| Foreign executor TCCL contamination | Foreign pool context restored; unload completes and loader collection succeeds |
+| Slow shutdown handlers plus initialization | A sufficient total budget succeeds; a short total budget stops the operation without retrying lifecycle |
+| Initialization that ignores interruption | Diagnostics remain available, cancelled rollback does not invoke shutdown again, and an unrelated plugin works after the callback returns |
+| Changed CLI build identity | Refused before plugin work; the matching CLI still works |
+| Resident legacy 0.1 agent | Explicit compatibility error rather than incompatible request dispatch or a 90-second wait |
+| Full 128-entry retirement history | Refused before unload; the existing fixture remains loaded and answers status requests |
 
-A separate callback ignored interruption for 65 seconds. The CLI returned its watchdog error after **60.27 seconds**. After that callback returned, a later mutation was refused because the process had experienced an operation timeout. No unsafe forced thread termination was used.
+The capacity test fills the real resident history through a test-only agent and keeps those dummy loaders reachable. This helper is not bundled into the production utility.
 
-Protected LuckPerms 5.5.71 and ViaVersion JAR candidates were refused before instance construction. Successful hot reload of those plugins is not claimed.
+## Linux user and namespace isolation
 
-Maintenance 5.1.1 failed to construct on Velocity 3.4.0 because of an Adventure API mismatch. Maintenance 4.3.0 was used for that proxy's successful test series. ProxyCtl cannot repair an incompatible third-party JAR.
+All three tests launched the proxy as `nobody` and controlled it from a root CLI. New plugin loading, reload, unload, and collection checks succeeded.
 
-## Unresolved BungeeCord shutdown issue
+| Scenario | Different PID namespace | First reply, seconds | Result |
+|---|---|---:|---|
+| cross-user | false | 0.374 | PASS |
+| private-tmp | false | 0.359 | PASS |
+| pid-and-mount-namespace | true | 0.360 | PASS |
 
-During final shutdown of a BungeeCord test process, an error was observed in the asynchronous logging path:
+The namespace tests used a private tmpfs `/tmp`; the final case also used a separate PID namespace and proc mount. The code JAR was staged through `/proc/<host-pid>/root` with the target UID/GID. Request/reply communication used Attach/system properties, not shared temporary exchange files. These tests are in `tests/linux_isolation.py` and require root.
+
+## Classloaders and memory
+
+Weak references to retired loaders were checked after explicit GC in the successful series. Main and targeted successful unloads confirmed collection. Unknown or absent old-generation collection evidence is no longer treated as proof of retention. ThreadLocal references are detected and can refuse unload; arbitrary thread-local state is not cleared.
+
+| Platform | Proxy | Heap after GC, cycle 5 to 20, MiB | Metaspace, cycle 5 to 20, MiB | Threads, cycle 5 to 20 |
+|---|---|---:|---:|---:|
+| windows | velocity34 | 28.81 to 28.01 | 42.22 to 42.95 | 53 to 53 |
+| windows | velocity42 | 21.19 to 20.27 | 42.70 to 43.47 | 55 to 53 |
+| windows | bungee | 26.30 to 26.33 | 32.18 to 32.57 | 50 to 50 |
+| windows | waterfall | 27.87 to 27.91 | 35.08 to 35.45 | 48 to 48 |
+| linux | velocity34 | 23.00 to 23.15 | 41.94 to 42.72 | 56 to 56 |
+| linux | velocity42 | 21.36 to 21.42 | 42.38 to 43.25 | 56 to 57 |
+| linux | bungee | 26.69 to 26.72 | 31.91 to 32.32 | 51 to 51 |
+| linux | waterfall | 29.35 to 29.37 | 35.02 to 35.42 | 48 to 48 |
+
+JFR, class-unload logs, VM.classloader_stats, and Native Memory Tracking were recorded locally. Some heap, Metaspace, and JIT/service-memory growth remains during warmup; these finite runs do not establish an indefinite memory plateau or absence of all resource leaks. NMT does not cover every third-party native allocation.
+
+The earlier bStats dedicated-executor and Guice diagnostic-cache retention fixes remain covered. During this revision, lifecycle TCCL inheritance was also checked to avoid retaining the first plugin through a lazily created shared scheduler timer.
+
+## Deadline and diagnostics behavior
+
+The deadline fixture now ignores interruption for five seconds and is unloaded with a two-second total budget.
+The windows CLI reported the deadline after 2.20 seconds; list/inspect/audit remained available, and an unrelated plugin could be changed after the executing callback returned.
+The linux CLI reported the deadline after 2.14 seconds; list/inspect/audit remained available, and an unrelated plugin could be changed after the executing callback returned.
+
+A callback that never returns can still keep the mutation serializer busy. Only its plugin ID is permanently blocked; allowing unrelated lifecycle work to race an active foreign callback is not claimed safe. The deadline bounds the controller response for lifecycle work, not the side effects or lifetime of arbitrary foreign code or native Attach/safepoint waits.
+
+## BungeeCord shutdown logging attribution
+
+The independent review reproduced the shutdown FileHandler error without ProxyCtl in 5 of 15 JDK 25 runs and in 0 of 15 JDK 21 runs. Those baseline counts are review evidence, not newly claimed local runs. Inspection of the installed Corretto 25 source corroborated the mechanism: StreamHandler checks loggability and formats outside the write monitor, then uses its writer without rechecking after BungeeCord can close the handler while LogDispatcher is still publishing.
+
+The earlier report's statement that the root cause was unresolved is superseded by this attribution. ProxyCtl does not patch JDK or BungeeCord logging. A JVM/proxy shutdown can still emit that upstream error; its presence must not be described as a successful clean shutdown, and its absence does not prove general crash freedom.
+
+## Unit, build, and packaging checks
+
+Seven Python test groups include Java assertions for CLI argument validation, PID normalization, JSON and protocol round trips, old-GC observations, retirement capacity, expired deadlines, and platform-thread enumeration. They also cover malformed relocation input and wide constant-pool entries, selected-JDK compiler resolution, stale output exclusion, inode replacement on rebuild, embedded fingerprints, and packaging refusal for stale source.
+
+Compilation uses a fresh directory and atomically publishes the JAR. Fixture compilation extracts the pinned bundled APIs independently of proxy startup. Packaging verifies the current source/build fingerprint and includes both PowerShell and POSIX launchers. CI now runs build/unit checks on JDK 21 and 25 plus complete JDK 25 integration on Windows and Linux, including Linux root/user/namespace tests.
+
+## Binary provenance
+
+Source/build identity:
 
 ```text
-java.lang.NullPointerException: Cannot invoke "java.io.Writer.write(String)" because "writer" is null
-    at java.logging/java.util.logging.StreamHandler.publish(StreamHandler.java:222)
-    at java.logging/java.util.logging.FileHandler.publish(FileHandler.java:743)
-    at java.logging/java.util.logging.Logger.log(Logger.java:962)
-    at net.md_5.bungee.log.BungeeLogger.doLog(BungeeLogger.java:49)
-    at net.md_5.bungee.log.LogDispatcher.run(LogDispatcher.java:33)
+6bc14cd90c5d888737a0be06d746ed6c2e7bd87247d0eb39036e9c14770d0191
 ```
 
-It appeared after the normal shutdown messages. The JVM exited with code 0. It was not observed during the reload loops. Three shorter baseline runs without ProxyCtl did not reproduce it.
+| Tested build | SHA-256 |
+|---|---|
+| windows native compiler | `1fda9aaa3f62d472a10598f11072a4d524176f3c5e9b611cd6d2ea9263dec355` |
+| linux native compiler | `5651ccd0da683d8a0a2eec55072b04933915fd3f0a6d3fbb84a9d389efaffa98` |
 
-The root cause has not been established. It cannot be claimed to be independent of ProxyCtl, and the build should not be described as having passed every shutdown condition without an error. The optional `tests/baseline_shutdown.py` script preserves the baseline diagnostic setup for further investigation.
+The Windows-built standalone binary also passed the final load/replace/unload regression under Linux/OpenJDK 25. Different compiler distributions may produce different JAR bytes from the same source identity; per-artifact hashes identify downloads. The published CLI and an installed agent compare the source/build identity before dispatching work.
 
-## Build verification and provenance
+Compact evidence is in [tests/results.json](tests/results.json). Raw logs, paths, recordings, dumps, downloaded binaries, and private code-staging directories are not committed or included in release packages. The original 0.1 results remain available at the `v0.1.0-rc.1` tag.
 
-The final tested utility JAR before publication preparation had SHA-256:
+## Remaining limits
 
-```text
-4d9353b213622f6d61b890074c18f1f68c689ca106ce9bda5313391e1b910894
-```
+No test here establishes safe hot-unload of every third-party plugin, complete resource ownership, an absence of all memory allocations/leaks, automatic state or database migration, or isolation equivalent to a separate process. Virtual threads, complex ThreadLocal graphs, cross-plugin references, arbitrary global registries, packet pipelines, and unlisted proxy/plugin/JVM versions remain deployment-specific qualification work. NullCordX has not been tested.
 
-Repeated builds with the same compiler and inputs produced that same hash. The full proxy smoke test and a final load/replace/unload regression passed after that build. The hash identifies the historical tested binary; hashes for subsequently packaged builds belong to their generated `dist/SHA256SUMS` files.
-
-Publication preparation translates and organizes documentation, sanitizes result summaries, and improves the test/build packaging workflow. It does not silently expand the compatibility or safety claims of the historical integration campaign.
-
-## Remaining qualification work
-
-Before a production deployment, qualify the exact proxy build, JVM, plugin versions, dependency graph, configuration, workload, and operational recovery process. Important untested areas include:
-
-- NullCordX and unlisted proxy/JVM versions.
-- Linux and other operating systems at the integration level.
-- Large player populations, long-duration soak tests, full gameplay, and modern game protocols.
-- Virtual threads, complex `ThreadLocal` containers, third-party global registries, and cross-plugin references.
-- Shared Netty pipelines, packet registries, and other resources without a reliable owner identity.
-- Long-lived asynchronous event chains that already captured a handler before unregistering it.
-- State transfer, persistent-data migration, and recovery after partial external side effects.
-
-Transparent hot unload inside a shared JVM does not provide process isolation. No guarantee of universal crash freedom, zero allocations, zero leaks, or stronger memory safety than a language/runtime can be derived from this campaign.
+See [README.md](README.md) for operation semantics and [CHANGELOG.md](CHANGELOG.md) for the review fixes and agent upgrade requirement.

@@ -2,6 +2,7 @@ import datetime
 import hashlib
 import json
 import pathlib
+import platform
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -39,6 +40,8 @@ def main():
     deadline = load('deadline')
     final = load('final-regression', optional=True)
     baseline = load('baseline', optional=True)
+    review = load('review', optional=True) or []
+    isolation = load('linux-isolation', optional=True) or []
     startup_public = []
     for row in startup:
         public = {key: value for key, value in row.items() if key != 'snapshots'}
@@ -50,10 +53,14 @@ def main():
     summary = {
         'generated_at_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
         'utility_sha256': hashlib.sha256(jar.read_bytes()).hexdigest() if jar.exists() else None,
+        'os': platform.system(),
+        'release': '0.2.0-rc.1',
         'real_plugin_reload_cycles': sum(row.get('cycles', 0) for row in real) + sum(row.get('cycles_per_plugin', 0) * len(row.get('plugins', [])) for row in startup),
         'fixture_reload_cycles': sum(row.get('cycles', 0) for row in fixture),
         'expected_failure_scenarios': len(negative) + 1,
-        'expected_scenarios_passed': all(row.get('status') == 'PASS' for row in [*real, *fixture, *negative, *startup]) and deadline.get('status') == 'PASS',
+        'expected_scenarios_passed': all(row.get('status') == 'PASS' for row in [*real, *fixture, *negative, *startup, *review, *isolation]) and deadline.get('status') == 'PASS',
+        'review_regressions': len(review),
+        'linux_isolation_regressions': len(isolation),
         'startup_status_requests': sum(row.get('pings', 0) for row in startup),
         'fixture_status_requests': sum(row.get('pings', 0) for row in fixture),
     }
@@ -66,7 +73,9 @@ def main():
         'deadline': deadline,
         'final_regression': final,
         'optional_shutdown_baseline': baseline,
-        'known_issues': ['BungeeCord FileHandler.publish NullPointerException during final shutdown; not observed during reload; root cause unresolved'],
+        'review_regressions': review,
+        'linux_isolation': isolation,
+        'known_issues': ['Independent review identified the BungeeCord shutdown FileHandler error as a JDK 25 StreamHandler/LogDispatcher close-versus-publish race; no ProxyCtl patch is applied to JDK or proxy logging'],
     }
     REPORTS.mkdir(exist_ok=True)
     (REPORTS / 'results.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
