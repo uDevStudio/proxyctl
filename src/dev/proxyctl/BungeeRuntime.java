@@ -48,6 +48,7 @@ final class BungeeRuntime extends RuntimeAdapter {
             catch (NoSuchMethodException e) { loader = (ClassLoader) Reflect.create(loaderType, server, d, jar.toFile(), libraryClassloader); }
         } catch (Throwable failure) {
             if (libraryClassloader instanceof Closeable c) try { c.close(); } catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
+            StagedArtifacts.closed(jar);
             throw Reflect.failure(failure);
         }
         Object p = null;
@@ -76,6 +77,7 @@ final class BungeeRuntime extends RuntimeAdapter {
                     try {
                         closeLoader(loader, "allLoaders"); Agent.retire(id(d), loader);
                         if (libraryClassloader instanceof Closeable c) c.close();
+                        StagedArtifacts.closed(jar);
                     } catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
                 }
             }
@@ -114,6 +116,7 @@ final class BungeeRuntime extends RuntimeAdapter {
         Object library = Reflect.optional(loader, "libraryLoader");
         closeLoader(loader, "allLoaders");
         if (library instanceof Closeable c) c.close();
+        StagedArtifacts.closed(source(p));
         report.append("Removed commands/listeners/tasks, terminated plugin executor, closed JAR/classloader\n");
     }
     private void step(List<Exception> failures, java.util.concurrent.Callable<?> body) {

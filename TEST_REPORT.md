@@ -1,145 +1,111 @@
-# ProxyCtl 0.2.0-rc.1 validation report
+# ProxyCtl 0.3.0-rc.1 validation report
 
-Validation date: December 3, 2026. This report separates the original 0.1 campaign, the independent review, and the 0.2 regression campaign. It is not a certification of universal production safety.
+Validation date: December 3, 2026. This campaign addresses the second independent review. It is finite staging evidence, not certification of universal production safety.
 
-## Environments and exact artifacts
+## Environments and exact proxies
 
-| Environment | JVM | Proxy integration |
+| Platform | Main runtime | Additional Attach runtime |
 |---|---|---|
-| Windows | Amazon Corretto 25.0.5.1 | Full main and review suites |
-| Ubuntu 26.04 under WSL2 | OpenJDK 25.0.5.1 | Full main/review suites and root-to-nobody isolation |
+| Windows | Amazon Corretto 25.0.5.1 | Amazon Corretto 21.0.13.1 |
+| Ubuntu 26.04 under WSL2 | OpenJDK 25.0.5.1 | OpenJDK 21 |
 
-Proxy JVMs used 128 MiB initial / 512 MiB maximum heap, localhost listeners, and the pinned artifacts in [tests/artifacts.json](tests/artifacts.json). JDK 25 was selected explicitly; Velocity 4.2.0 was not run on Java 21. Linux validation used a private extracted JDK rather than changing the default system JDK.
+Proxy processes used 128 MiB initial / 512 MiB maximum heap and localhost listeners. Main integrations used JDK 25; JDK 21 was used for the separate real-Bungee Attach/path regression. Velocity 4.2.0 was not tested on JDK 21. Private Linux JDK extraction did not change the default system JDK.
 
-| Proxy | Build | Successfully reloaded real plugins |
+| Proxy | Pinned build | Real plugins successfully reloaded |
 |---|---|---|
 | Velocity | 3.4.0 build 566 | MiniMOTD 2.2.5; Maintenance 4.3.0 |
 | Velocity | 4.2.0 build 30 | MiniMOTD 2.2.5; Maintenance 5.1.1 |
-| BungeeCord | Build 2111 | Maintenance 5.1.1; separate libraries fixture |
-| Waterfall | 1.21 build 615 | Maintenance 5.1.1; separate libraries fixture |
+| BungeeCord | Build 2111 | Maintenance 5.1.1; libraries fixture |
+| Waterfall | 1.21 build 615 | Maintenance 5.1.1; libraries fixture |
 
-NullCordX remains untested because no licensed binary was available. Other proxy builds, JVM implementations, collectors, and operating systems are not covered by this matrix.
+Artifact URLs and hashes are pinned in [tests/artifacts.json](tests/artifacts.json). NullCordX remains untested because no licensed binary was available.
 
-## Main suites
+## Main campaign
 
-The following counts apply separately to Windows and Linux.
+Each platform completed 30 dynamic real-plugin reloads, 120 startup-loaded real-plugin reloads with a connected client, and 48 fixture version swaps: **198 main successful reloads per platform**. Each also passed 21 main expected-refusal/failure scenarios, 13 first-review regression groups, six second-review transport groups, and the final binary regression. Additional targeted reloads are separate from the 198-cycle headline.
 
-| Suite | Count per platform |
-|---|---:|
-| Dynamic real-plugin reloads | 30 |
-| Startup-loaded real-plugin reloads with a connected client | 120 |
-| Fixture v1/v2 replacements with a connected client | 48 |
-| Grouped expected refusals/failures | 20 |
-| Total-deadline failure and unrelated-plugin recovery | 1 |
-| Additional independent-review regressions | 13 |
+The connected peer was a minimal Python Minecraft 1.8 backend/client that entered play state and answered keepalives through the actual proxy. It was not a full Minecraft server or graphical client; full gameplay, modern protocols, and high player populations were not tested.
 
-Thus each platform passed 198 reloads in the main campaign and 21 main expected-failure scenarios, followed by thirteen targeted review regressions and a final binary regression. The extra review suite includes additional reloads; it is not folded into the 198-cycle headline.
-
-The minimal Minecraft 1.8 Python backend/client remained in the play state and answered keepalive packets through the actual proxy. It was not a full Minecraft server or graphical client. Full gameplay, modern game protocols, and high player populations were not tested.
-
-## Connected-client status traffic
-
-| Platform | Proxy | Startup-loaded reloads | Status requests | Observed status p99, ms | Client errors |
+| Platform | Proxy | Startup-loaded reloads | Status requests | Status p99, ms | Client errors |
 |---|---|---:|---:|---:|---:|
-| windows | velocity34 | 40 | 1671 | 24.70 | 0 |
-| windows | velocity42 | 40 | 1596 | 21.70 | 0 |
-| windows | bungee | 20 | 1287 | 20.10 | 0 |
-| windows | waterfall | 20 | 1287 | 22.80 | 0 |
-| linux | velocity34 | 40 | 1548 | 22.97 | 0 |
-| linux | velocity42 | 40 | 1494 | 21.94 | 0 |
-| linux | bungee | 20 | 1230 | 15.86 | 0 |
-| linux | waterfall | 20 | 1216 | 13.24 | 0 |
+| windows | velocity34 | 40 | 1422 | 32.24 | 0 |
+| windows | velocity42 | 40 | 1348 | 30.13 | 0 |
+| windows | bungee | 20 | 1170 | 25.45 | 0 |
+| windows | waterfall | 20 | 1174 | 26.67 | 0 |
+| linux | velocity34 | 40 | 1308 | 28.48 | 0 |
+| linux | velocity42 | 40 | 1232 | 28.54 | 0 |
+| linux | bungee | 20 | 1052 | 25.50 | 0 |
+| linux | waterfall | 20 | 1140 | 28.86 | 0 |
 
-Status traffic used two workers, approximately up to 50 requests per second in total. Measurements include local profiling and explicit GC, and are not general packet latency or production throughput guarantees. No client disconnects or status errors were observed in the successful suites.
+Status traffic used two workers, approximately up to 50 requests/second total. Timing includes local profiling and explicit GC, and is not a general production latency guarantee. Independent local runs used different fixed-port offsets to avoid Windows/WSL localhost-forwarding conflicts.
 
-## Review regressions
+## Second-review regressions
 
-| Scenario | Demonstrated result |
+| Review issue | Demonstrated behavior |
 |---|---|
-| Waterfall and BungeeCord `libraries:` | Commons Lang is present at startup, dynamic load, and repeated reload; no missing StringUtils class |
-| Seven rapid reloads on all four proxies | No fourth-reload refusal solely because old-generation GC had not run |
-| Single-quoted Velocity bind | Initial discovery succeeds without a port override |
-| Leading-zero PID | PID is normalized and JSON remains valid |
-| Constructor and inherited thread context | Non-daemon execution and proxy-core TCCL |
-| Foreign executor TCCL contamination | Foreign pool context restored; unload completes and loader collection succeeds |
-| Slow shutdown handlers plus initialization | A sufficient total budget succeeds; a short total budget stops the operation without retrying lifecycle |
-| Initialization that ignores interruption | Diagnostics remain available, cancelled rollback does not invoke shutdown again, and an unrelated plugin works after the callback returns |
-| Changed CLI build identity | Refused before plugin work; the matching CLI still works |
-| Resident legacy 0.1 agent | Explicit compatibility error rather than incompatible request dispatch or a 90-second wait |
-| Full 128-entry retirement history | Refused before unload; the existing fixture remains loaded and answers status requests |
+| Recurring Attach/JPLIS allocation | First installation uses loadAgent; ordinary list/inspect/load/reload/unload requests use the local channel. The 1000-operation stress below exercises the actual Main entry point and Attach session creation, not only direct socket messages. |
+| Attach argument length and Unicode expansion | Commands use bounded binary UTF-8 frames. An 8000-character Cyrillic field succeeds; an actual long Cyrillic plugin path loads/reloads on BungeeCord under JDK 21 on both platforms. Only a fixed build hash is passed at bootstrap. |
+| Natural ZGC major-cycle false refusal | Three reloads, timer-triggered ZGC major collections, then four further reloads succeed. The test asserts a Major Collection (Timer) in the GC log. Natural counters do not trigger a suspicion refusal. |
+| Cross-user implicit reload uses old staged JAR | Root-only original files alternate v1/v2 in all three Linux isolation cases. Every candidate hash matches the current original; old directories disappear after successful loader closure. |
+| Deleted staged agent | Linux tests delete the actual agent JAR, then continue list/load/reload/unload without reinstallation. Windows reports its open-file protection and verifies continued commands after the deletion attempt. |
+| Staged plugin copies accumulate | Live copies are retained. Duplicate/refused candidates, failed-constructor copies, and successfully closed loaders leave no stage directory in targeted tests. Root isolation ends with zero active/pending plugin stages. Incomplete cleanup intentionally preserves its copy. |
+| Repeated JDK warnings | Without EnableDynamicAgentLoading, five separate CLI commands produce exactly one dynamic-agent warning, during initial installation. |
 
-The capacity test fills the real resident history through a test-only agent and keeps those dummy loaders reachable. This helper is not bundled into the production utility.
+The authentication group also rejects an incorrect capability, build mismatch, negative/oversized frames, and incomplete authentication after its absolute deadline, then proves the channel still responds. The capability is absent from ordinary system properties and the standard JMX Runtime system-properties view; only private Attach agent properties carry it. This is portable capability authentication over loopback, not Linux SO_PEERCRED.
 
-## Linux user and namespace isolation
+## Native-memory stress
 
-All three tests launched the proxy as `nobody` and controlled it from a root CLI. New plugin loading, reload, unload, and collection checks succeeded.
+| Platform | Measured operations after 100 warmup operations | NMT Internal before, bytes | After, bytes | Delta, bytes |
+|---|---:|---:|---:|---:|
+| windows | 1000 | 1585396 | 1597247 | +11851 |
+| linux | 1000 | 1559569 | 1567295 | +7726 |
 
-| Scenario | Different PID namespace | First reply, seconds | Result |
-|---|---|---:|---|
-| cross-user | false | 0.374 | PASS |
-| private-tmp | false | 0.359 | PASS |
-| pid-and-mount-namespace | true | 0.360 | PASS |
+These are repeated invocations of the real CLI Main method in one controller JVM, each creating/detaching its own Attach session; target behavior follows the normal command path. Native Memory Tracking measured the target JVM. The regression rejects more than 256 KiB growth in its Internal category over the measured batch, enough to distinguish the reviewed roughly 3.3 MB recurring-agent growth. This is not a zero-allocation claim or an indefinite native-memory plateau. NMT does not cover every third-party native allocation.
 
-The namespace tests used a private tmpfs `/tmp`; the final case also used a separate PID namespace and proc mount. The code JAR was staged through `/proc/<host-pid>/root` with the target UID/GID. Request/reply communication used Attach/system properties, not shared temporary exchange files. These tests are in `tests/linux_isolation.py` and require root.
+## Linux cross-user and namespace isolation
 
-## Classloaders and memory
-
-Weak references to retired loaders were checked after explicit GC in the successful series. Main and targeted successful unloads confirmed collection. Unknown or absent old-generation collection evidence is no longer treated as proof of retention. ThreadLocal references are detected and can refuse unload; arbitrary thread-local state is not cleared.
-
-| Platform | Proxy | Heap after GC, cycle 5 to 20, MiB | Metaspace, cycle 5 to 20, MiB | Threads, cycle 5 to 20 |
+| Scenario | Different PID namespace | First reply, seconds | Original versions checked | Stage directories after unload |
 |---|---|---:|---:|---:|
-| windows | velocity34 | 28.81 to 28.01 | 42.22 to 42.95 | 53 to 53 |
-| windows | velocity42 | 21.19 to 20.27 | 42.70 to 43.47 | 55 to 53 |
-| windows | bungee | 26.30 to 26.33 | 32.18 to 32.57 | 50 to 50 |
-| windows | waterfall | 27.87 to 27.91 | 35.08 to 35.45 | 48 to 48 |
-| linux | velocity34 | 23.00 to 23.15 | 41.94 to 42.72 | 56 to 56 |
-| linux | velocity42 | 21.36 to 21.42 | 42.38 to 43.25 | 56 to 57 |
-| linux | bungee | 26.69 to 26.72 | 31.91 to 32.32 | 51 to 51 |
-| linux | waterfall | 29.35 to 29.37 | 35.02 to 35.42 | 48 to 48 |
+| cross-user | false | 0.441 | 6 | 0 |
+| private-tmp | false | 0.366 | 6 | 0 |
+| pid-and-mount-namespace | true | 0.338 | 6 | 0 |
 
-JFR, class-unload logs, VM.classloader_stats, and Native Memory Tracking were recorded locally. Some heap, Metaspace, and JIT/service-memory growth remains during warmup; these finite runs do not establish an indefinite memory plateau or absence of all resource leaks. NMT does not cover every third-party native allocation.
+All cases controlled a nobody-owned proxy from a root CLI. The latter two used private tmpfs /tmp; the last also separated PID and mount namespaces. All deleted the installed agent file before further plugin commands, checked six original-file versions (one load plus five reloads), unloaded, and verified cleanup. The local channel shared the network namespace. A separate network namespace is not covered; run the controller in the target loopback namespace.
 
-The earlier bStats dedicated-executor and Guice diagnostic-cache retention fixes remain covered. During this revision, lifecycle TCCL inheritance was also checked to avoid retaining the first plugin through a lazily created shared scheduler timer.
+## Classloader, lifecycle, and deadline coverage
 
-## Deadline and diagnostics behavior
+The original review regressions still pass: Waterfall/Bungee libraries, seven rapid reloads on four proxies, literal TOML bind, normalized PID/JSON, non-daemon/core-TCCL inheritance, foreign executor TCCL restoration, slow callbacks, cancellation without repeated shutdown, diagnostics during ignored interruption, unrelated-plugin recovery, mismatched and legacy agent refusal, and the actual full 128-entry retirement history refusing before unload.
 
-The deadline fixture now ignores interruption for five seconds and is unloaded with a two-second total budget.
-The windows CLI reported the deadline after 2.20 seconds; list/inspect/audit remained available, and an unrelated plugin could be changed after the executing callback returned.
-The linux CLI reported the deadline after 2.14 seconds; list/inspect/audit remained available, and an unrelated plugin could be changed after the executing callback returned.
+Weak retired loaders collected after explicit GC in successful series. Natural GC counters are informational. Only an explicit audit probe with observed collection evidence can classify preexisting live entries as LIVE_AFTER_REQUESTED_GC; surviving a probe is still not proof of a permanent leak. Normal mutations do not force GC. The capacity guard remains independent of collector inference. ThreadLocal handling detects retention; it does not clear arbitrary values.
 
-A callback that never returns can still keep the mutation serializer busy. Only its plugin ID is permanently blocked; allowing unrelated lifecycle work to race an active foreign callback is not claimed safe. The deadline bounds the controller response for lifecycle work, not the side effects or lifetime of arbitrary foreign code or native Attach/safepoint waits.
+| Platform | Deadline response, seconds | Diagnostics during blocked callback | Unrelated plugin after callback returns |
+|---|---:|---|---|
+| windows | 2.17 | PASS | PASS |
+| linux | 2.15 | PASS | PASS |
 
-## BungeeCord shutdown logging attribution
+A callback that ignores interruption can still keep the mutation serializer occupied. Its plugin ID is blocked after timeout; a proxy restart remains necessary if it never returns. The total deadline bounds lifecycle waiting, not arbitrary foreign side effects or native Attach/safepoint delays.
 
-The independent review reproduced the shutdown FileHandler error without ProxyCtl in 5 of 15 JDK 25 runs and in 0 of 15 JDK 21 runs. Those baseline counts are review evidence, not newly claimed local runs. Inspection of the installed Corretto 25 source corroborated the mechanism: StreamHandler checks loggability and formats outside the write monitor, then uses its writer without rechecking after BungeeCord can close the handler while LogDispatcher is still publishing.
+## Build, CI, packaging, and provenance
 
-The earlier report's statement that the root cause was unresolved is superseded by this attribution. ProxyCtl does not patch JDK or BungeeCord logging. A JVM/proxy shutdown can still emit that upstream error; its presence must not be described as a successful clean shutdown, and its absence does not prove general crash freedom.
-
-## Unit, build, and packaging checks
-
-Seven Python test groups include Java assertions for CLI argument validation, PID normalization, JSON and protocol round trips, old-GC observations, retirement capacity, expired deadlines, and platform-thread enumeration. They also cover malformed relocation input and wide constant-pool entries, selected-JDK compiler resolution, stale output exclusion, inode replacement on rebuild, embedded fingerprints, and packaging refusal for stale source.
-
-Compilation uses a fresh directory and atomically publishes the JAR. Fixture compilation extracts the pinned bundled APIs independently of proxy startup. Packaging verifies the current source/build fingerprint and includes both PowerShell and POSIX launchers. CI now runs build/unit checks on JDK 21 and 25 plus complete JDK 25 integration on Windows and Linux, including Linux root/user/namespace tests.
-
-## Binary provenance
+Seven Python unit groups include Java assertions for arguments/PIDs, JSON and framed Unicode messages, malformed frames, explicit-probe epochs, history capacity, deadlines, thread enumeration, relocation, compiler choice, fresh class output, atomic JAR replacement, fingerprints, and packaging freshness. CI runs build/unit checks on JDK 21/25 and full JDK 25 integrations on Windows/Linux, Linux root/namespace tests, and an additional JDK 21 real-Bungee path test. Compact CI reports are retained as workflow artifacts.
 
 Source/build identity:
 
 ```text
-6bc14cd90c5d888737a0be06d746ed6c2e7bd87247d0eb39036e9c14770d0191
+220a9c24c30ed6495ca5b54d32513bc1145bad2005006cfd250effa447dcf4b7
 ```
 
-| Tested build | SHA-256 |
+| Tested artifact | SHA-256 |
 |---|---|
-| windows native compiler | `1fda9aaa3f62d472a10598f11072a4d524176f3c5e9b611cd6d2ea9263dec355` |
-| linux native compiler | `5651ccd0da683d8a0a2eec55072b04933915fd3f0a6d3fbb84a9d389efaffa98` |
+| windows native compiler | `95890361cfff04e8f34eb34013ba09001a51a6cd64c56c25eb599ea1495c0076` |
+| linux native compiler | `1b49282fd5fd02b8c13da4176bc6ef38ca88990af5b1ec0af07b10eb99a7b5d9` |
 
-The Windows-built standalone binary also passed the final load/replace/unload regression under Linux/OpenJDK 25. Different compiler distributions may produce different JAR bytes from the same source identity; per-artifact hashes identify downloads. The published CLI and an installed agent compare the source/build identity before dispatching work.
+The published Windows-built JAR is also checked with the final load/replace/unload regression under Linux. Different compiler distributions can produce different bytes with the same source identity. The CLI and resident agent compare that identity before work. Packaging verifies the identity and ships PowerShell/POSIX launchers and SHA256SUMS.
 
-Compact evidence is in [tests/results.json](tests/results.json). Raw logs, paths, recordings, dumps, downloaded binaries, and private code-staging directories are not committed or included in release packages. The original 0.1 results remain available at the `v0.1.0-rc.1` tag.
+Compact evidence is in [tests/results.json](tests/results.json). Personal paths, credentials, downloaded binaries, raw logs, JFR recordings, dumps, and private staging directories are excluded from Git and release packages. Earlier campaigns remain available at their release tags.
 
-## Remaining limits
+## Known upstream issue and remaining limits
 
-No test here establishes safe hot-unload of every third-party plugin, complete resource ownership, an absence of all memory allocations/leaks, automatic state or database migration, or isolation equivalent to a separate process. Virtual threads, complex ThreadLocal graphs, cross-plugin references, arbitrary global registries, packet pipelines, and unlisted proxy/plugin/JVM versions remain deployment-specific qualification work. NullCordX has not been tested.
+The independent review reproduced the BungeeCord shutdown FileHandler error without ProxyCtl in 5/15 JDK 25 runs and 0/15 JDK 21 runs. Those are review counts, not newly claimed runs here. JDK source inspection corroborated the StreamHandler/LogDispatcher close-versus-publish race. ProxyCtl does not patch JVM or proxy logging.
 
-See [README.md](README.md) for operation semantics and [CHANGELOG.md](CHANGELOG.md) for the review fixes and agent upgrade requirement.
+HotSpot agent-property internals, proxy reflection fields, and the exact listed JVM/proxy/plugin builds define the demonstrated scope. The tests do not establish universal hot-unload, complete resource ownership, isolation of untrusted Java, zero allocations/leaks, safety exceeding Rust, database/session migration, high-load behavior, arbitrary virtual-thread/ThreadLocal/global-registry cleanup, or NullCordX compatibility. See [README.md](README.md) for precise operating and trust boundaries. Upgrading a resident 0.1/0.2 agent requires one planned restart; matching-build plugin operations remain restart-free.

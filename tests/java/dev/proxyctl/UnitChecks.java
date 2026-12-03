@@ -18,13 +18,21 @@ public final class UnitChecks {
         require(Wire.decode(Wire.encode(original)).equals(original), "Protocol round trip");
         require(Wire.json("\"\\\n\r\t\u0001").equals("\"\\\"\\\\\\n\\r\\t\\u0001\""), "JSON escaping");
         ClassLoader held = new ClassLoader() { };
-        var entry = new RetirementHistory.Retired("p", new WeakReference<>(held), 0, Map.of("Old", 7L));
-        require(!entry.survived(Map.of("Old", 7L)), "No collection is not a leak");
-        require(entry.survived(Map.of("Old", 8L)), "Old collection survival");
-        require(!entry.survived(Map.of()), "Unknown collector must not count");
         RetirementHistory history = new RetirementHistory(1); history.add("p", held);
+        require(!history.snapshot().get(0).confirmed(), "Natural GC counters must not prove retention");
+        long cutoff = history.probe(); history.confirm(cutoff);
+        require(history.snapshot().get(0).confirmed(), "Explicit probe marks only existing live entries");
         try { history.requireCapacity(1); throw new AssertionError("Capacity guard"); } catch (IllegalStateException expected) { }
         require(history.snapshot().size() == 1, "Capacity failure leaves history unchanged");
+        RetirementHistory newer = new RetirementHistory(2);
+        long before = newer.probe(); newer.add("p", held); newer.confirm(before);
+        require(!newer.snapshot().get(0).confirmed(), "Probe must not classify loaders retired during GC");
+        Properties longText = new Properties(); longText.setProperty("path", "path/" + "\u0416".repeat(4000));
+        require(Wire.bytes(longText).length < 9000, "UTF-8 transport avoids Properties escaping");
+        require(Wire.decode(Wire.encode(longText)).equals(longText), "Long Unicode frame");
+        for (byte[] invalidFrame : List.of(new byte[0], new byte[]{0,0,0,-1}, new byte[]{0,0,0,0,1})) {
+            try { Wire.parse(invalidFrame); throw new AssertionError("Invalid frame accepted"); } catch (java.io.IOException expected) { }
+        }
         try { new Operation(0).remaining(); throw new AssertionError("Expired deadline"); } catch (TimeoutException expected) { }
         require(Threads.snapshot().contains(Thread.currentThread()), "Platform thread enumeration");
         System.out.println("{\"status\":\"OK\",\"json\":" + Wire.json(original.getProperty("unicode")) + "}");

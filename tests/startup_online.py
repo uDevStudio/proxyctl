@@ -1,3 +1,4 @@
+from ports import test_port
 import json
 import os
 import re
@@ -10,7 +11,7 @@ def main():
     results = []
     backend = Backend()
     try:
-        for name, jar, port in [('velocity34', 'velocity-3.4.0.jar', 26800), ('velocity42', 'velocity-4.2.0.jar', 26801), ('bungee', 'bungeecord.jar', 26802), ('waterfall', 'waterfall-1.21.jar', 26803)]:
+        for name, jar, port in [('velocity34', 'velocity-3.4.0.jar', test_port(26800)), ('velocity42', 'velocity-4.2.0.jar', test_port(26801)), ('bungee', 'bungeecord.jar', test_port(26802)), ('waterfall', 'waterfall-1.21.jar', test_port(26803))]:
             platform = 'velocity' if name.startswith('velocity') else 'bungeecord'
             maintenance = LAB / ('maintenance43-velocity.jar' if name == 'velocity34' else f'maintenance-{platform}.jar')
             plugins = [maintenance]

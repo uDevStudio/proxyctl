@@ -1,3 +1,4 @@
+from ports import test_port
 import json
 import os
 import pathlib
@@ -114,7 +115,7 @@ def version(proc, work, port):
         for name in source.namelist():
             data = source.read(name)
             if name == 'proxyctl-build.properties':
-                data = ('version=0.2.0-rc.1\nsource-sha256=' + '0' * 64 + '\n').encode()
+                data = ('version=0.3.0-rc.1\nsource-sha256=' + '0' * 64 + '\n').encode()
             destination.writestr(name, data)
     result = subprocess.run([str(JAVA), '-jar', str(fake), str(proc.pid), 'list'], capture_output=True, text=True, timeout=10, creationflags=FLAGS)
     assert result.returncode == 2 and 'build mismatch' in result.stdout, result.stdout
@@ -137,12 +138,12 @@ def capacity(proc, work, port):
     assert 'fixture source=' in ctl(proc, 'list')
 
 def main():
-    scenario('bungee-libraries', 'bungeecord.jar', 26820, library, [LAB / 'library-fixture.jar'])
-    scenario('waterfall-libraries', 'waterfall-1.21.jar', 26821, library, [LAB / 'library-fixture.jar'])
+    scenario('bungee-libraries', 'bungeecord.jar', test_port(26820), library, [LAB / 'library-fixture.jar'])
+    scenario('waterfall-libraries', 'waterfall-1.21.jar', test_port(26821), library, [LAB / 'library-fixture.jar'])
     for index, (name, jar) in enumerate([('velocity34', 'velocity-3.4.0.jar'), ('velocity42', 'velocity-4.2.0.jar'), ('bungee', 'bungeecord.jar'), ('waterfall', 'waterfall-1.21.jar')]):
-        scenario(name + '-rapid', jar, 26822 + index, rapid)
+        scenario(name + '-rapid', jar, test_port(26822) + index, rapid)
     for index, (name, body) in enumerate([('context', context), ('tccl', tccl), ('slow', slow), ('cancelled-init', cancelled_init), ('version', version), ('legacy', legacy), ('capacity', capacity)]):
-        scenario('velocity-' + name, 'velocity-3.4.0.jar', 26826 + index, body)
+        scenario('velocity-' + name, 'velocity-3.4.0.jar', test_port(26826) + index, body)
     print(json.dumps(RESULTS, indent=2), flush=True)
     if any(row['status'] != 'PASS' for row in RESULTS):
         raise SystemExit(1)

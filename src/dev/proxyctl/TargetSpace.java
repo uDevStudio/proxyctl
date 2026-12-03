@@ -38,12 +38,15 @@ final class TargetSpace {
         Path destination = directory.resolve(name);
         try {
             Files.copy(source, destination);
+            Path marker = directory.resolve("proxyctl-stage");
+            Files.writeString(marker, Wire.BUILD + "\n" + name + "\n");
+            ownership(marker, false);
             ownership(destination, false);
             ownership(directory, true);
             if (!JarChecks.sha(source).equals(JarChecks.sha(destination))) throw new IOException("Staged artifact hash mismatch");
             return temporary.resolve(directory.getFileName()).resolve(name).toString();
         } catch (Exception failure) {
-            Files.deleteIfExists(destination); Files.deleteIfExists(directory); throw failure;
+            Files.deleteIfExists(destination); Files.deleteIfExists(directory.resolve("proxyctl-stage")); Files.deleteIfExists(directory); throw failure;
         }
     }
     String pluginPath(Path local, boolean alreadyTargetPath) throws Exception {

@@ -1,3 +1,4 @@
+from ports import test_port
 import json
 import socket
 import struct
@@ -81,7 +82,7 @@ def status(port):
 class Backend:
     def __init__(self):
         self.socket = socket.socket()
-        self.socket.bind(('127.0.0.1', 26999))
+        self.socket.bind(('127.0.0.1', test_port(26999)))
         self.socket.listen()
         self.socket.settimeout(0.5)
         self.closed = threading.Event()

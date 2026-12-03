@@ -15,24 +15,14 @@ public final class Agent {
     private static final RetirementHistory retired = new RetirementHistory(128);
     private static volatile Operation active;
     private static volatile View latest;
-    private record PluginView(String id, String source, String generation, String report) { }
+    private record PluginView(String id, String source, String origin, String generation, String report) { }
     private record View(String version, long captured, List<PluginView> plugins) { }
     public static void capture(Object value) { Discovery.capture(value); }
     static void retire(String id, ClassLoader loader) { retired.add(id, loader); }
-    static void submit(Properties request, Instrumentation instrumentation) {
-        Thread coordinator = new Thread(() -> coordinate(request, instrumentation), "ProxyCtl request");
-        coordinator.setDaemon(true); coordinator.setContextClassLoader(ClassLoader.getSystemClassLoader()); coordinator.start();
-    }
-    private static void reply(Properties request, Properties response) {
-        try {
-            String encoded = Wire.encode(response);
-            System.getProperties().computeIfPresent(Wire.PREFIX + request.getProperty("token"), (key, previous) -> encoded);
-        } catch (IOException failure) { System.err.println("ProxyCtl response encoding failed: " + failure); }
-    }
-    private static void coordinate(Properties request, Instrumentation instrumentation) {
+    static Properties execute(Properties request, Instrumentation instrumentation) {
         try {
             String op = request.getProperty("op", "");
-            if (Set.of("list", "inspect", "resolve", "audit").contains(op)) { reply(request, diagnostic(request, instrumentation)); return; }
+            if (Set.of("list", "inspect", "resolve", "audit").contains(op)) return diagnostic(request, instrumentation);
             if (!Set.of("load", "unload", "reload").contains(op)) throw new IllegalArgumentException("Unknown operation: " + op);
             int seconds = Integer.parseInt(request.getProperty("timeout", "60"));
             if (seconds < 1 || seconds > 600) throw new IllegalArgumentException("--timeout must be 1..600 seconds");
@@ -40,14 +30,14 @@ public final class Agent {
             FutureTask<Properties> task = new FutureTask<>(() -> runMutation(request, instrumentation, operation));
             Thread worker = new Thread(task, "ProxyCtl lifecycle");
             worker.setDaemon(false); worker.setContextClassLoader(ClassLoader.getSystemClassLoader()); operation.worker = worker; worker.start();
-            try { reply(request, task.get(operation.remaining(), TimeUnit.NANOSECONDS)); }
+            try { return task.get(operation.remaining(), TimeUnit.NANOSECONDS); }
             catch (TimeoutException failure) {
                 operation.cancelled = true;
                 if (operation.pluginId != null) blocked.add(operation.pluginId.toLowerCase(Locale.ROOT));
                 worker.interrupt();
-                reply(request, Wire.response("ERROR", "Operation deadline exceeded after " + seconds + " seconds. A callback may still be running; affected plugin=" + operation.pluginId + ". Diagnostics remain available. No lifecycle callback will be retried after cancellation; other plugins are not permanently blocked."));
+                return Wire.response("ERROR", "Operation deadline exceeded after " + seconds + " seconds. A callback may still be running; affected plugin=" + operation.pluginId + ". Diagnostics remain available. No lifecycle callback will be retried after cancellation; other plugins are not permanently blocked.");
             }
-        } catch (Throwable failure) { reply(request, Wire.response("ERROR", failure.toString())); }
+        } catch (Throwable failure) { return Wire.response("ERROR", failure.toString()); }
     }
     private static RuntimeAdapter runtime(Object server, Operation operation) throws Exception {
         return server.getClass().getName().startsWith("com.velocitypowered.") ? new VelocityRuntime(server, operation) : new BungeeRuntime(server, operation);
@@ -65,14 +55,21 @@ public final class Agent {
             Object main = runtime.instance(plugin);
             String generation = main == null ? "none" : Integer.toHexString(System.identityHashCode(main.getClass().getClassLoader()));
             if (main != null && main.getClass().getClassLoader() != runtime.core) description += "  ownedThreads=" + runtime.ownedThreads(main.getClass().getClassLoader()) + '\n';
-            plugins.add(new PluginView(runtime.id(runtime.description(plugin)), source == null ? null : source.toString(), generation, description));
+            String origin = source == null ? null : StagedArtifacts.origin(source);
+            if (origin != null) description += "  origin=" + origin + '\n';
+            plugins.add(new PluginView(runtime.id(runtime.description(plugin)), source == null ? null : source.toString(), origin, generation, description));
         }
         return new View(Reflect.call(runtime.server, "getVersion").toString(), System.currentTimeMillis(), List.copyOf(plugins));
     }
     private static Properties runMutation(Properties request, Instrumentation instrumentation, Operation operation) {
         boolean held = false;
         RuntimeAdapter runtime = null;
+        Path staged = null;
         try {
+            if (request.containsKey("staged")) {
+                StagedArtifacts.register(request);
+                staged = Path.of(request.getProperty("staged"));
+            }
             held = mutation.tryLock();
             if (!held) throw new IllegalStateException("Another mutation is running; list, inspect and audit remain available");
             active = operation;
@@ -91,6 +88,7 @@ public final class Agent {
             if (held) clearDiagnosticCaches(instrumentation);
             return Wire.response("ERROR", operation.report.toString());
         } finally {
+            if (staged != null) StagedArtifacts.discard(staged);
             if (held) {
                 if (runtime != null) try { latest = snapshot(runtime); } catch (Exception failure) { operation.report.append("Snapshot refresh failed: ").append(failure).append('\n'); }
                 active = null; mutation.unlock();
@@ -119,30 +117,40 @@ public final class Agent {
         }
         PluginView plugin = view.plugins.stream().filter(p -> p.id.equalsIgnoreCase(request.getProperty("target", ""))).findFirst().orElseThrow(() -> new IllegalArgumentException("Plugin not loaded: " + request.getProperty("target")));
         report.append(plugin.report);
-        if (running == null && plugin.source != null) report.append("SHA-256: ").append(JarChecks.sha(Path.of(plugin.source))).append('\n');
+        if (running == null && plugin.source != null) {
+            if (Files.isRegularFile(Path.of(plugin.source))) report.append("SHA-256: ").append(JarChecks.sha(Path.of(plugin.source))).append('\n');
+            else report.append("Source JAR is missing; supply a replacement or restore its original path\n");
+        }
         if (blocked.contains(plugin.id.toLowerCase(Locale.ROOT))) report.append("state=BLOCKED\n");
         result = Wire.response("OK", report.toString());
         if (plugin.source != null) result.setProperty("source", plugin.source);
+        if (plugin.origin != null) result.setProperty("origin", plugin.origin);
         result.setProperty("generation", plugin.generation);
         if (op.equals("resolve") && plugin.source == null) return Wire.response("ERROR", "Plugin has no reloadable source JAR");
         return result;
     }
     private static Properties audit(Properties request) throws Exception {
         boolean gc = Boolean.parseBoolean(request.getProperty("gc", "false"));
-        if (gc) { System.gc(); Thread.sleep(250); System.gc(); Thread.sleep(250); }
+        long probe = retired.probe();
+        Map<String,Long> before = RetirementHistory.oldCollections();
+        if (gc) {
+            System.gc(); Thread.sleep(250); System.gc(); Thread.sleep(250);
+            if (active == null && !RetirementHistory.oldCollections().equals(before)) retired.confirm(probe);
+        }
         Map<String,Long> collections = RetirementHistory.oldCollections();
         StringBuilder report = new StringBuilder("Observed old-generation collections: " + collections + '\n');
         List<RetirementHistory.Retired> history = retired.snapshot();
         int retained = 0; int survived = 0;
         for (var entry : history) {
             boolean live = entry.loader().get() != null;
-            boolean suspicious = live && entry.survived(collections);
+            boolean suspicious = live && entry.confirmed();
             if (live) retained++;
             if (suspicious) survived++;
-            report.append(entry.id()).append(" loader=").append(live ? suspicious ? "RETAINED_AFTER_OLD_GC" : "AWAITING_OLD_GC" : "COLLECTED").append(" ageMs=").append(System.currentTimeMillis() - entry.time()).append('\n');
+            report.append(entry.id()).append(" loader=").append(live ? suspicious ? "LIVE_AFTER_REQUESTED_GC" : "UNVERIFIED" : "COLLECTED").append(" ageMs=").append(System.currentTimeMillis() - entry.time()).append('\n');
             if (gc && suspicious && active == null) blocked.add(entry.id().toLowerCase(Locale.ROOT));
         }
-        report.append("Retired classloaders retained: ").append(retained).append('/').append(history.size()).append(" survived-old-GC=").append(survived).append(" blocked=").append(blocked).append('\n');
+        report.append("Retired classloaders retained: ").append(retained).append('/').append(history.size()).append(" survived-requested-GC=").append(survived).append(" blocked=").append(blocked).append('\n');
+        report.append(StagedArtifacts.report());
         report.append("Mutation: ").append(active == null ? "idle" : "active; collection conclusions are deferred").append('\n');
         report.append("Loaded classes: ").append(ManagementFactory.getClassLoadingMXBean().getLoadedClassCount()).append(" unloaded total: ").append(ManagementFactory.getClassLoadingMXBean().getUnloadedClassCount()).append('\n');
         report.append("Heap used bytes: ").append(ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed()).append(" live threads: ").append(ManagementFactory.getThreadMXBean().getThreadCount()).append('\n');
@@ -174,7 +182,6 @@ public final class Agent {
         if (id.length() > 128 || id.isBlank() || id.chars().anyMatch(Character::isISOControl)) throw new IllegalArgumentException("Invalid plugin ID");
         String key = id.toLowerCase(Locale.ROOT);
         if (blocked.contains(key)) throw new IllegalStateException("REFUSED plugin is blocked after an incomplete operation; restart required: " + id);
-        if (retired.suspicious(id) >= 3) throw new IllegalStateException("REFUSED three previous classloaders survived old-generation GC; investigate heap roots");
         if (plugin != null) runtime.checkUnload(plugin);
         if (candidate != null) {
             if (!runtime.id(candidate).equalsIgnoreCase(id)) throw new IllegalArgumentException("Replacement plugin ID differs");
@@ -195,6 +202,7 @@ public final class Agent {
         if (replacement != null) {
             if (!JarChecks.sha(replacement).equals(expected)) { blocked.add(key); throw new IllegalStateException("JAR changed during operation"); }
             try {
+                StagedArtifacts.using(replacement);
                 Object loaded = runtime.load(replacement);
                 operation.check(); operation.report.append("LOADED "); runtime.describe(loaded);
             } catch (Throwable failure) { blocked.add(key); throw new IllegalStateException("Load failed; available cleanup attempted; affected plugin blocked until restart", failure); }

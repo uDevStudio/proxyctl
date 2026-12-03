@@ -4,6 +4,7 @@ import json
 import pathlib
 import platform
 import re
+import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LAB = ROOT / '.lab'
@@ -42,6 +43,8 @@ def main():
     baseline = load('baseline', optional=True)
     review = load('review', optional=True) or []
     isolation = load('linux-isolation', optional=True) or []
+    transport = load('transport', optional=True) or []
+    attach_compatibility = load('attach-compatibility', optional=True)
     startup_public = []
     for row in startup:
         public = {key: value for key, value in row.items() if key != 'snapshots'}
@@ -50,16 +53,20 @@ def main():
         public['memory_samples'] = [memory_sample(sample) for sample in samples if sample['cycle'] in wanted]
         startup_public.append(public)
     jar = ROOT / 'dist/proxyctl.jar'
+    with zipfile.ZipFile(jar) as archive:
+        identity = dict(line.split('=', 1) for line in archive.read('proxyctl-build.properties').decode().splitlines())
     summary = {
         'generated_at_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
         'utility_sha256': hashlib.sha256(jar.read_bytes()).hexdigest() if jar.exists() else None,
         'os': platform.system(),
-        'release': '0.2.0-rc.1',
+        'source_build_identity': identity['source-sha256'],
+        'release': '0.3.0-rc.1',
         'real_plugin_reload_cycles': sum(row.get('cycles', 0) for row in real) + sum(row.get('cycles_per_plugin', 0) * len(row.get('plugins', [])) for row in startup),
         'fixture_reload_cycles': sum(row.get('cycles', 0) for row in fixture),
         'expected_failure_scenarios': len(negative) + 1,
-        'expected_scenarios_passed': all(row.get('status') == 'PASS' for row in [*real, *fixture, *negative, *startup, *review, *isolation]) and deadline.get('status') == 'PASS',
+        'expected_scenarios_passed': all(row.get('status') == 'PASS' for row in [*real, *fixture, *negative, *startup, *review, *isolation, *transport]) and deadline.get('status') == 'PASS' and (final is None or final.get('status') == 'PASS') and (attach_compatibility is None or attach_compatibility.get('status') == 'PASS'),
         'review_regressions': len(review),
+        'transport_regressions': len(transport),
         'linux_isolation_regressions': len(isolation),
         'startup_status_requests': sum(row.get('pings', 0) for row in startup),
         'fixture_status_requests': sum(row.get('pings', 0) for row in fixture),
@@ -75,6 +82,8 @@ def main():
         'optional_shutdown_baseline': baseline,
         'review_regressions': review,
         'linux_isolation': isolation,
+        'transport_regressions': transport,
+        'attach_compatibility': attach_compatibility,
         'known_issues': ['Independent review identified the BungeeCord shutdown FileHandler error as a JDK 25 StreamHandler/LogDispatcher close-versus-publish race; no ProxyCtl patch is applied to JDK or proxy logging'],
     }
     REPORTS.mkdir(exist_ok=True)

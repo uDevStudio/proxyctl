@@ -1,3 +1,4 @@
+from ports import test_port
 import json
 import time
 from smoke import LAB, ctl, start, stop
@@ -5,7 +6,7 @@ from network import status
 
 def main():
     results = []
-    proxies = [('velocity34', 'velocity-3.4.0.jar', 26800), ('velocity42', 'velocity-4.2.0.jar', 26801), ('bungee', 'bungeecord.jar', 26802), ('waterfall', 'waterfall-1.21.jar', 26803)]
+    proxies = [('velocity34', 'velocity-3.4.0.jar', test_port(26800)), ('velocity42', 'velocity-4.2.0.jar', test_port(26801)), ('bungee', 'bungeecord.jar', test_port(26802)), ('waterfall', 'waterfall-1.21.jar', test_port(26803))]
     for name, jar, port in proxies:
         platform = 'velocity' if name.startswith('velocity') else 'bungeecord'
         plugin_id = 'fixture' if platform == 'velocity' else 'Fixture'

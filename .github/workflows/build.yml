@@ -47,3 +47,15 @@ jobs:
       - name: Linux user and namespace isolation
         if: runner.os == 'Linux'
         run: sudo -n env PROXYCTL_JAVA="$JAVA_HOME/bin/java" python3 tests/linux_isolation.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Java 21 Attach with a long Unicode plugin path
+        run: python tests/attach_compatibility.py
+      - run: python tests/collect_report.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: validation-${{ runner.os }}
+          path: reports/results.json
+          retention-days: 7

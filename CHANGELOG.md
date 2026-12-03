@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.0-rc.1 - December 3, 2026
+
+This release addresses the second independent review. The resident protocol changes again; restart a proxy once before replacing an installed 0.1/0.2 agent with this build. Ordinary matching-build plugin operations remain restart-free.
+
+### Transport
+
+- Install the agent on first use and route subsequent operations through an authenticated IPv4 loopback socket. Remove request and forget agent loads and the per-request system-property reply map.
+- Avoid the recurring native JPLIS allocations and JDK dynamic-agent warning spam caused by repeated `loadAgent` calls. Initial installation still has the JVM's normal allocation and warning behavior.
+- Use bounded binary UTF-8 frames, a random 256-bit capability obtained through private Attach agent properties, kept out of ordinary system properties/JMX Runtime, fixed admission limits, and absolute upload/connection deadlines. Reject unauthenticated, malformed, oversized, and mismatched-build requests before dispatch.
+- Keep long/Unicode operation arguments outside the Attach command. Check the fixed initial bootstrap argument and staged agent path against the portable Attach length limit.
+- Define bundled agent classes at installation, so commands and later plugin operations continue after the staged agent file is removed on Linux.
+
+### Staging and classloader diagnostics
+
+- Remember the original CLI path of a staged plugin. Implicit reload rereads and validates that original file and stages its current contents; an inaccessible origin fails before unloading.
+- Delete rejected candidates and successfully closed plugin stages. Preserve copies for active or incompletely cleaned loaders, report pending deletion, and bound stage tracking.
+- Stop inferring leaks or refusing reload from natural old-generation/major-cycle counts. Explicit audit probes remain separate from normal operations; the retirement capacity guard still runs before mutation.
+- Add actual-CLI native-memory stress, authentication/framing/deadline, warning-count, ZGC, staging/origin, deleted-agent, and Java 21 long-Unicode-path regressions. Expand root/private-tmp/PID/mount tests to update origin contents and verify directory cleanup.
+
+The local channel requires a shared network namespace/loopback interface. It uses capability authentication on both platforms, not Linux peer-credential checks. Its trust and cleanup boundaries are documented in README.md.
+
 ## 0.2.0-rc.1 - December 3, 2026
 
 This release addresses the independent review of 0.1.0-rc.1. It changes the resident-agent protocol and timeout semantics. Restart a proxy before upgrading an already installed agent; replacing the CLI file cannot replace loaded classes in that JVM.

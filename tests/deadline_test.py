@@ -1,3 +1,4 @@
+from ports import test_port
 import json
 import os
 import subprocess
@@ -12,7 +13,7 @@ plugin = LAB / 'deadline-fixture.jar'
 with zipfile.ZipFile(plugin, 'w', zipfile.ZIP_DEFLATED) as jar:
     jar.write(classes / 'fixture/DeadlineVelocity.class', 'fixture/DeadlineVelocity.class')
     jar.writestr('velocity-plugin.json', json.dumps({'id': 'deadlinefixture', 'version': '1', 'main': 'fixture.DeadlineVelocity'}))
-proc, work, log = start('velocity-deadline', 'velocity-3.4.0.jar', 26810)
+proc, work, log = start('velocity-deadline', 'velocity-3.4.0.jar', test_port(26810))
 try:
     ctl(proc, 'load', plugin)
     began = time.monotonic()

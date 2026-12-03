@@ -1,3 +1,5 @@
+from ports import test_port
+import hashlib
 import json
 import os
 import pathlib
@@ -9,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import traceback
 import zipfile
 from smoke import JAVA, LAB, ROOT
 
@@ -52,7 +55,7 @@ def main():
             work = base / name
             work.mkdir(mode=0o755)
             os.chown(work, nobody.pw_uid, nobody.pw_gid)
-            port = 26850 + index
+            port = test_port(26850) + index
             with zipfile.ZipFile(jar) as archive:
                 config = archive.read('default-velocity.toml').decode()
             config = re.sub(r'(?m)^bind\s*=.*', f'bind = "127.0.0.1:{port}"', config)
@@ -99,15 +102,32 @@ def main():
                 started = time.monotonic()
                 ctl('list')
                 ack_elapsed = time.monotonic() - started
-                ctl('load', LAB / 'review-normal.jar')
-                ctl('reload', 'review')
-                ctl('unload', 'review')
-                ctl('audit', '--gc')
+                metadata = subprocess.run([str(JAVA.with_name('jcmd')), str(target), 'VM.system_properties'], capture_output=True, text=True, check=True, timeout=15).stdout
+                agent_path = re.search(r'(?m)^dev\.proxyctl\.agent\.path=(.+)$', metadata)[1]
+                target_root = pathlib.Path(f'/proc/{target}/root')
+                (target_root / agent_path.lstrip('/')).unlink()
+                ctl('list')
+                source_directory = base / ('source-' + name)
+                source_directory.mkdir(mode=0o700)
+                source = source_directory / 'current.jar'
+                stages = []
+                for version in [1, 2, 1, 2, 1, 2]:
+                    shutil.copyfile(LAB / f'fixture-velocity-v{version}.jar', source)
+                    report = ctl('load', source) if not stages else ctl('reload', 'fixture')
+                    assert hashlib.sha256(source.read_bytes()).hexdigest() in report, report
+                    path = re.findall(r'(?m)(?:LOADED )?fixture source=(.+?) loader=', report)[-1]
+                    stages.append(target_root / path.lstrip('/'))
+                    assert stages[-1].exists(), 'Current staged JAR disappeared'
+                    assert all(not old.parent.exists() for old in stages[:-1]), 'Retired staging directory remains'
+                ctl('unload', 'fixture')
+                assert all(not stage.parent.exists() for stage in stages)
+                assert 'active=0 pending-cleanup=0' in ctl('audit', '--gc')
                 inside = int((base / ('pid-' + name)).read_text())
                 if namespace:
                     assert inside != target
-                results.append({'scenario': name, 'status': 'PASS', 'controller_uid': 0, 'target_user': 'nobody', 'different_pid_namespace': namespace, 'first_reply_seconds': ack_elapsed})
+                results.append({'scenario': name, 'status': 'PASS', 'controller_uid': 0, 'target_user': 'nobody', 'different_pid_namespace': namespace, 'first_reply_seconds': ack_elapsed, 'origin_version_swaps': 6, 'staged_plugin_directories_after_unload': 0, 'commands_after_agent_deletion': True})
             except BaseException as error:
+                traceback.print_exc()
                 results.append({'scenario': name, 'status': 'FAIL', 'error': repr(error)})
             finally:
                 if process.poll() is None:

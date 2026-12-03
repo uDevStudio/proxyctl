@@ -9,7 +9,7 @@ import urllib.request
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent
-VERSION = '0.2.0-rc.1'
+VERSION = '0.3.0-rc.1'
 ASM_SHA256 = '03d99a74ad1ee5c71334ef67437f4ef4fe3488caa7c96d8645abc73c8e2017d4'
 
 def fingerprint(root=ROOT):

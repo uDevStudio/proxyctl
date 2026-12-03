@@ -5,11 +5,21 @@ import java.lang.ref.WeakReference;
 import java.util.*;
 
 final class RetirementHistory {
-    record Retired(String id, WeakReference<ClassLoader> loader, long time, Map<String,Long> collections) {
-        boolean survived(Map<String,Long> current) {
-            return loader.get() != null && collections.entrySet().stream().anyMatch(e -> current.getOrDefault(e.getKey(), e.getValue()) > e.getValue());
+    static final class Retired {
+        private final String id;
+        private final WeakReference<ClassLoader> loader;
+        private final long time;
+        private final long sequence;
+        private volatile boolean confirmed;
+        Retired(String id, ClassLoader loader, long sequence) {
+            this.id = id; this.loader = new WeakReference<>(loader); time = System.currentTimeMillis(); this.sequence = sequence;
         }
+        String id() { return id; }
+        WeakReference<ClassLoader> loader() { return loader; }
+        long time() { return time; }
+        boolean confirmed() { return confirmed; }
     }
+    private long sequence;
     private final int limit;
     private final ArrayList<Retired> entries = new ArrayList<>();
     RetirementHistory(int limit) { this.limit = limit; }
@@ -29,11 +39,11 @@ final class RetirementHistory {
     synchronized void add(String id, ClassLoader loader) {
         if (entries.size() >= limit) entries.removeIf(r -> r.loader.get() == null);
         if (entries.size() >= limit) throw new IllegalStateException("Retired loader tracking reservation exhausted");
-        entries.add(new Retired(id, new WeakReference<>(loader), System.currentTimeMillis(), oldCollections()));
+        entries.add(new Retired(id, loader, ++sequence));
     }
     synchronized List<Retired> snapshot() { return List.copyOf(entries); }
-    synchronized long suspicious(String id) {
-        Map<String,Long> current = oldCollections();
-        return entries.stream().filter(r -> r.id.equalsIgnoreCase(id) && r.survived(current)).count();
+    synchronized long probe() { return sequence; }
+    synchronized void confirm(long cutoff) {
+        for (Retired entry : entries) if (entry.sequence <= cutoff) entry.confirmed = entry.loader.get() != null;
     }
 }

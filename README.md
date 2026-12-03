@@ -1,6 +1,6 @@
 # ProxyCtl
 
-ProxyCtl is an external command-line utility for loading, unloading, and reloading plugins in a running Minecraft proxy JVM. It connects to a local process by PID using the JDK Attach API and loads a Java agent. No management plugin needs to be installed in the proxy's `plugins/` directory, and no management HTTP server or remote-control port is opened.
+ProxyCtl is an external command-line utility for loading, unloading, and reloading plugins in a running Minecraft proxy JVM. It connects to a local process by PID using the JDK Attach API and loads a Java agent. No management plugin needs to be installed in the proxy's `plugins/` directory. After agent installation, commands use an authenticated binary channel bound only to `127.0.0.1` on a random port; there is no HTTP interface.
 
 The current version is a **release candidate for qualified staging environments**. It has been exercised against specific Velocity, BungeeCord, and Waterfall builds. It does not provide a universal, supported hot-unload API for arbitrary third-party plugins. The remaining limitations and the independently identified JDK 25/BungeeCord logging race are documented below and in [TEST_REPORT.md](TEST_REPORT.md).
 
@@ -27,7 +27,7 @@ The implementation does not use `Unsafe`, JNI, native injection, manual memory m
 | BungeeCord | Build 2111, commit `55e1b0b` | Maintenance 5.1.1 |
 | Waterfall | 1.21, build 615 | Maintenance 5.1.1 |
 
-The original integration environment was Windows with Amazon Corretto 25.0.5.1. Version 0.2 adds Windows and Linux integration jobs and explicit Linux cross-user, private-temporary-directory, and PID/mount-namespace regressions; see the current validation report for observed results. The source targets Java 17, but this bytecode target is not a compatibility claim for every JDK, operating system, proxy, or plugin. Use a JDK version supported by the selected proxy. JDK 25 is the baseline for reproducing the complete recorded test matrix.
+The original integration environment was Windows with Amazon Corretto 25.0.5.1. Version 0.3 includes Windows and Linux integration jobs, transport/native-memory regressions, and explicit Linux cross-user, private-temporary-directory, and PID/mount-namespace regressions; see the current validation report for observed results. The source targets Java 17, but this bytecode target is not a compatibility claim for every JDK, operating system, proxy, or plugin. Use a JDK version supported by the selected proxy. JDK 25 is the baseline for reproducing the complete recorded test matrix.
 
 NullCordX has not been tested because a licensed binary was unavailable. Its relationship to BungeeCord does not establish compatibility with a particular NullCordX build. Other proxy versions remain unverified. Linux coverage is limited to the environments and scenarios listed in the validation report. Waterfall is an end-of-life upstream project.
 
@@ -45,7 +45,7 @@ For controlling a proxy:
 
 - A full JDK containing `jdk.attach`.
 - Permission to attach to the target JVM, normally by running the CLI as the same operating-system user.
-- Access to the target process and its filesystem namespace. Container and PID-namespace boundaries must be handled by the operator.
+- Access to the target process and its filesystem namespace. The CLI must also run in the target network namespace, or otherwise share its loopback interface. The recorded isolation tests separate PID and mount namespaces, not network namespaces.
 - A target JVM that permits dynamic agent loading and supports retransformation when Velocity discovery is needed.
 - The controller must be able to stage its agent JAR into the target JVM's temporary directory. On Linux, `/proc/<host-pid>/root` is used to view the target filesystem, and staged code is assigned to the target process owner. A plugin JAR not shared with the target, or supplied by a different controller UID, is staged there as well.
 
@@ -105,7 +105,7 @@ The selected JAR can be outside `plugins/`; loading it does not install or copy 
 java -jar dist/proxyctl.jar 12345 reload maintenance
 ```
 
-This performs unload followed by load using the plugin's current source path. It does not call the proxy's global configuration-reload command.
+This performs unload followed by load. For a plugin copied into private staging, the agent remembers the original controller path separately from the runtime copy. The CLI rereads, validates, and stages the current original file, so replacing v1 with v2 at that path takes effect even when a root CLI controls a lower-privilege proxy. If that origin is no longer available to the invoking CLI, the operation fails before unloading; supply an explicit replacement path. Startup-loaded/shared JARs use their target source path. This does not call the proxy's global configuration-reload command.
 
 ### Reload from a replacement JAR
 
@@ -142,9 +142,11 @@ java -jar dist/proxyctl.jar 12345 audit --gc
 
 `audit` reports the weak-reference state of tracked retired classloaders, loaded/unloaded class counts, heap usage, Metaspace and code-heap usage, thread count, and buffer-pool memory.
 
-`COLLECTED` confirms that the particular tracked classloader was collected. A retained state means collection has not been confirmed. It does not, by itself, distinguish a permanent leak from ongoing work or soft-reference retention. `AWAITING_OLD_GC` means no applicable old-generation collection has been observed since retirement. `RETAINED_AFTER_OLD_GC` means that such a collection was observed and the loader remains reachable.
+`COLLECTED` confirms that the particular tracked classloader was collected. `UNVERIFIED` means the loader is still live without a qualifying explicit probe. `LIVE_AFTER_REQUESTED_GC` means it remained live after a ProxyCtl `audit --gc` probe during which a recognized old-generation collection count changed. That state is evidence for investigation, not proof of a permanent leak.
 
-`--gc` requests two garbage collections with short waits. It is intended for staging diagnostics and can cause pauses. Normal load, unload, and reload operations do not request GC. Only loaders known to have survived an observed old-generation collection count as suspicious. An audit that requests GC blocks affected IDs only when that collection evidence exists and no mutation is active. A fourth rapid reload is not refused merely because old-generation GC has not run. If a collector does not expose a recognized old-generation counter, no such survival inference is made; bounded history capacity still applies. A JVM can ignore explicit GC requests; the audit does not override that JVM policy.
+`--gc` requests two garbage collections with short waits. It is intended for staging diagnostics and can cause pauses. A qualifying explicit probe can block affected IDs when no mutation is active. Only entries retired before the probe are eligible. Natural collector counters are informational: a ZGC major cycle, a G1 concurrent cycle, or the absence of a full GC does not automatically refuse a fourth reload. Normal load, unload, and reload operations do not request GC. The 128-entry tracking limit remains a separate capacity guard checked before mutation. Unknown collectors and ignored explicit-GC requests cannot establish collection evidence.
+
+The audit also reports active staged plugin artifacts and pending filesystem cleanup. Live plugin copies and copies retained after incomplete cleanup are kept; successful loader closure permits deletion.
 
 ### Options and output
 
@@ -173,11 +175,25 @@ The JSON report is a textual diagnostic field, not a fully structured plugin-man
 
 ### Attachment and communication
 
-The same JAR contains the CLI entry point, a version-checking bootstrap, and the agent. Requests are encoded directly in the Attach API agent argument. The agent immediately publishes an acknowledgement through a nonce-keyed target JVM system property; the CLI reads the reply through `VirtualMachine.getSystemProperties()`. There are no request/response exchange files, management sockets, or PID-equality assumptions inside the agent.
+The same JAR contains the CLI entry point, a version-checking bootstrap, and the resident agent. The first CLI invocation installs the agent with `loadAgent`; subsequent invocations read its endpoint and capability through `VirtualMachine.getAgentProperties()` and communicate over a persistent local listener. Commands, acknowledgements, and replies never use repeated `loadAgent` calls or temporary exchange files. Implicit reload performs a source/generation lookup and a mutation over that same channel.
 
-Every request has a cryptographically random 256-bit token. The bootstrap checks the embedded source/build identity against the CLI and an already loaded agent before dispatching lifecycle work. Acknowledgement polling is limited to five seconds once the Attach command returns; bootstrap and protocol errors do not fall through to the old 90-second file-response timeout. Native attachment and JVM safepoint delays are not forcibly cancelled by that polling limit. Reply channels are removed after consumption, capped in number, and expire if a controller disappears.
+This avoids the native JPLIS allocation retained by each agent-loading invocation, the JDK 21-24 Attach argument limit for ordinary commands, and repeated dynamic-agent warnings. The installation argument contains only a fixed-size build hash. The CLI checks the staged agent path plus that argument against a conservative 1024-byte installation limit and explains when a shorter target `java.io.tmpdir` is needed. A first installation can still produce the JDK warning unless `-XX:+EnableDynamicAgentLoading` is configured.
 
-The controller still needs a readable JAR for JVM agent installation. On Linux it stages code through the target's `/proc/<host-pid>/root` filesystem view, under the target `java.io.tmpdir`, and assigns it to the target UID/GID with private directory/file permissions. This supports a root controller, a lower-privilege proxy, private `/tmp`, and separate PID/mount namespaces when OS attachment permissions allow access. Code copies are not IPC files. They remain available for lazy agent class loading or future plugin reloads; remove those private `proxyctl-code-*` directories only after the target JVM stops.
+The listener binds explicitly to IPv4 loopback on a random port. A random 256-bit capability is published in private JVM agent properties, which the controller reads using its existing OS Attach privileges. It is absent from ordinary system properties and the standard JMX Runtime system-properties view. Installing this channel uses the tested HotSpot `jdk.internal.vm.VMSupport` agent-properties accessor, opened through Instrumentation; other JVM implementations are unverified. Every connection must present that capability before any request is parsed or executed; comparison uses `MessageDigest.isEqual`. This is a portable capability-based design, not Unix `SO_PEERCRED` authentication. The unencrypted loopback channel assumes the same trusted host/network namespace and Attach security boundary. Do not publish, forward, or log its capability or port. Code already running inside the proxy has the proxy's privileges and is outside this authentication boundary.
+
+Frames use bounded length-prefixed UTF-8 fields, with no Properties date header, ASCII escaping, or base64 expansion on the socket. Requests are limited to 64 KiB, responses to 2 MB, and field counts to 128. Authentication and request upload have a five-second absolute server deadline; incomplete or malformed clients are closed. Eight daemon channel workers and an eight-connection queue bound admitted work. Completed responses have no persistent reply map. Socket/deadline state is released when the connection finishes, including a disconnected CLI. Native attachment and JVM safepoint delays are not forcibly cancelled by channel deadlines.
+
+The controller stages the agent JAR through the target's filesystem view and assigns private Linux permissions and target UID/GID ownership. The bootstrap defines all bundled agent/shaded classes before publishing the channel. Deleting the staged agent file after installation does not require reinstallation or a proxy restart: later commands do not reopen it or load the agent again. The installed classes, listener, capability, and fixed agent state remain resident until JVM exit.
+
+A plugin JAR inaccessible to the target, or supplied by another UID, is copied to a fresh private staging directory. Its marker, original controller path, and runtime path are tracked separately. A live loader keeps its copy. After successful cleanup and loader closure, the known plugin JAR, marker, and empty staging directory are deleted. Copies rejected during preflight or successfully cleaned after failed construction are removed too. Uncertain/incomplete cleanup preserves the copy; deletion failures remain visible as pending cleanup and are retried. Tracking is bounded to 512 staged artifacts. There is no recursive deletion of plugin-created content.
+
+Agent installation can leave one small code directory per installation/JVM, and abrupt controller termination before handing off a staged request can leave an unregistered copy. Never delete live plugin copies indiscriminately. Existing directories left by older versions are not adopted or recursively purged. Remove abandoned directories after their target JVM stops. To protect live staging from systemd-tmpfiles age cleanup, an operator can put the following rule in `/etc/tmpfiles.d/proxyctl.conf`:
+
+```text
+x /tmp/proxyctl-code-* - - - -
+```
+
+Adjust the path if the target uses a different temporary directory. This exclusion does not replace ProxyCtl's own cleanup after successful plugin unload.
 
 Mutations are serialized. Read-only diagnostics use immutable snapshots and do not wait for the mutation lock. Output states the snapshot timestamp and active mutation so that cached data is not mistaken for a live transactional view. A still-executing callback can temporarily keep other mutations busy; it does not permanently block every plugin ID.
 
@@ -218,7 +234,7 @@ Protected plugin IDs include LuckPerms, ViaVersion, ViaBackwards, ViaRewind, Gey
 
 An incomplete shutdown or cleanup blocks further mutations of that plugin until restart. A failed initialization triggers available cleanup, then also blocks the plugin. Automatic rollback is not claimed: callbacks may already have changed files, a database, player state, or another external system.
 
-Retired-loader history uses weak references and is bounded to 128 entries. Required capacity is checked before any unload, including room for a possible failed replacement. Only three loaders that survived an observed old-generation collection cause the per-plugin suspicion guard to refuse further changes. Uncollected loaders awaiting a collection are not automatically classified as leaks. The blocked-plugin set is also capped by refusing further mutations at its configured limit.
+Retired-loader history uses weak references and is bounded to 128 entries. Required capacity is checked before any unload, including room for a possible failed replacement. Natural GC counters never trigger an automatic per-plugin suspicion guard. Still-live loaders from a qualifying explicit `audit --gc` can block the affected ID; this is a conservative operator-requested diagnostic policy rather than proof of a leak. The blocked-plugin set is also capped by refusing further mutations at its configured limit.
 
 `--timeout` is a single monotonic deadline for the entire mutation, including synchronous callbacks, asynchronous continuations, executor waits, and thread checks. No replacement load starts after the budget expires. On timeout, the worker is interrupted, the affected plugin is blocked, and diagnostics remain available. Cancelled load rollback attempts resource cleanup with lifecycle invocation disabled; slow shutdown callbacks are not repeated. Cleanup failures are attached as suppressed exceptions rather than hiding the original failure.
 
@@ -264,9 +280,9 @@ python tests/run.py integration
 
 The shell examples describe configuration; the report distinguishes the original Windows campaign from the subsequent Windows/Linux regression campaign. `python tests/run.py build` performs the utility build, CLI launch check, Python syntax validation, and Java/Python unit tests for arguments, JSON/protocol encoding, GC observations, history capacity, relocation, compiler selection, stale class output, atomic JAR replacement, and packaging freshness.
 
-The integration runner builds the utility, downloads pinned artifacts, boots the four proxies, builds fixture plugins, and executes the real-plugin, connected-client, negative, startup-loaded, deadline, review-regression, and final-regression suites sequentially. Fixture compilation extracts its API dependencies directly from the pinned Bungee bundle and does not depend on a prior proxy boot. Run it in an isolated checkout with available local ports. The test harness owns its `.lab/run-*` directories and replaces plugin JARs in those test directories.
+The integration runner builds the utility, downloads pinned artifacts, boots the four proxies, builds fixture plugins, and executes the real-plugin, connected-client, negative, startup-loaded, deadline, review-regression, transport, and final-regression suites sequentially. Fixture compilation extracts its API dependencies directly from the pinned Bungee bundle and does not depend on a prior proxy boot. Run it in an isolated checkout with available local ports. The test harness owns its `.lab/run-*` directories and replaces plugin JARs in those test directories.
 
-Main ports are `26800`-`26803`; the deadline and regression tests use `26810` and `26811`; the protocol backend uses `26999`. The optional baseline shutdown diagnostic uses `26812`. Review regressions use `26820`-`26832`; Linux UID/namespace regressions use `26850`-`26852`. Do not run these suites concurrently against the same checkout or ports.
+Main ports are `26800`-`26803`; the deadline and regression tests use `26810` and `26811`; the protocol backend uses `26999`. The optional baseline shutdown diagnostic uses `26812`. Review regressions use `26820`-`26832`; Linux UID/namespace regressions use `26850`-`26852`; transport regressions use `26860`, and the Java 21 Attach check uses `26861`. Windows/WSL localhost forwarding can also make nominally separate OS runs compete for the same ports. Use `PROXYCTL_TEST_PORT_OFFSET=1000` to shift all fixed harness ports by 1000 when running an independent checkout alongside another local/WSL test environment. Do not run these suites concurrently against the same checkout or ports.
 
 Individual stages can also be run:
 
@@ -281,13 +297,15 @@ python tests/negative_tests.py
 python tests/startup_online.py
 python tests/deadline_test.py
 python tests/review_tests.py
+python tests/transport_tests.py
+python tests/attach_compatibility.py
 python tests/final_regression.py
 python tests/collect_report.py
 ```
 
 Increase `PROXYCTL_CYCLES` above its default of 12 for longer fixture runs, or `PROXYCTL_REAL_CYCLES` above its default of 20 for longer startup-loaded runs. The test assertions also require a minimum volume of successful status traffic; these variables are intended for extending the suites.
 
-The Linux user/namespace suite must be run as root after fixture compilation: `sudo env PROXYCTL_JAVA=/path/to/jdk-25/bin/java python3 tests/linux_isolation.py`. It starts only isolated test JVMs as `nobody`; it does not change the default JDK or global filesystem mounts. CI executes it after the Linux integration suite.
+The Linux user/namespace suite must be run as root after fixture compilation: `sudo env PROXYCTL_JAVA=/path/to/jdk-25/bin/java python3 tests/linux_isolation.py`. It starts only isolated test JVMs as `nobody`; it does not change the default JDK or global filesystem mounts. CI executes it after the Linux integration suite, then selects JDK 21 for the separate real-Bungee long-Unicode-path Attach regression. Locally, run `tests/attach_compatibility.py` with `PROXYCTL_JAVA` set to the intended JDK.
 
 Generated proxies, downloaded dependencies, console logs, JFR recordings, heap dumps, and raw reports stay in ignored `.lab/`, `build/`, `dist/`, and `reports/` directories. They are excluded from Git and release packages. JFR, heap dumps, and raw logs can contain local or application data and should be reviewed before sharing.
 
@@ -300,7 +318,7 @@ python build.py
 python release.py
 ```
 
-Packaging first verifies that the JAR's embedded source/build fingerprint matches the current compiled inputs. A stale build is refused. It creates `dist/proxyctl-0.2.0-rc.1.zip`, the standalone JAR, documentation, PowerShell and POSIX shell launchers, and `SHA256SUMS`. Both launchers honor `PROXYCTL_JAVA`. The package contains source and reproducible test definitions, not downloaded third-party binaries or raw diagnostic captures.
+Packaging first verifies that the JAR's embedded source/build fingerprint matches the current compiled inputs. A stale build is refused. It creates `dist/proxyctl-0.3.0-rc.1.zip`, the standalone JAR, documentation, PowerShell and POSIX shell launchers, and `SHA256SUMS`. Both launchers honor `PROXYCTL_JAVA`. The package contains source and reproducible test definitions, not downloaded third-party binaries or raw diagnostic captures.
 
 ## Troubleshooting
 

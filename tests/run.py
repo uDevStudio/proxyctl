@@ -21,7 +21,7 @@ def main():
     run(os.environ.get('PROXYCTL_JAVA', 'java'), '-jar', ROOT / 'dist/proxyctl.jar', 'help')
     run(sys.executable, ROOT / 'tests/unit_tests.py')
     if options.suite == 'integration':
-        for stage in ['download', 'build_fixtures', 'smoke', 'real_plugins', 'fixture_tests', 'negative_tests', 'startup_online', 'deadline_test', 'review_tests', 'final_regression', 'collect_report']:
+        for stage in ['download', 'build_fixtures', 'smoke', 'real_plugins', 'fixture_tests', 'negative_tests', 'startup_online', 'deadline_test', 'review_tests', 'transport_tests', 'final_regression', 'collect_report']:
             run(sys.executable, ROOT / 'tests' / (stage + '.py'))
 
 if __name__ == '__main__':

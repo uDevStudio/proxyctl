@@ -1,10 +1,11 @@
+from ports import test_port
 import json
 import time
 from smoke import LAB, start, stop
 
 results = []
 for index in range(3):
-    proc, work, log = start('bungee-baseline-' + str(index), 'bungeecord.jar', 26812)
+    proc, work, log = start('bungee-baseline-' + str(index), 'bungeecord.jar', test_port(26812))
     try:
         proc.stdin.write(b'unknown-proxyctl-baseline-command\n' * 50)
         proc.stdin.flush()

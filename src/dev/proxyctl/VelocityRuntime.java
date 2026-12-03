@@ -72,7 +72,7 @@ final class VelocityRuntime extends RuntimeAdapter {
             } else {
                 try {
                     for (ClassLoader added : loaders()) if (!previous.contains(added)) {
-                        try { closeLoader(added, "loaders"); Agent.retire(id(candidate(jar)), added); }
+                        try { closeLoader(added, "loaders"); Agent.retire(id(candidate(jar)), added); StagedArtifacts.closed(jar); }
                         catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
                     }
                 } catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
@@ -195,6 +195,7 @@ final class VelocityRuntime extends RuntimeAdapter {
         Object extra = Reflect.optional(manager, "plugins");
         if (extra instanceof Set<?> set) set.remove(p);
         closeLoader(loader, "loaders");
+        StagedArtifacts.closed(source(p));
         report.append("Ran targeted shutdown, removed commands/listeners/tasks, terminated executor, invalidated handler caches, closed classloader\n");
     }
     private void step(List<Exception> failures, Callable<?> body) {

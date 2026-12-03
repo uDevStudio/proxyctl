@@ -1,7 +1,8 @@
+from ports import test_port
 import json
 from smoke import LAB, ctl, start, stop
 
-proc, work, log = start('velocity-final', 'velocity-3.4.0.jar', 26811, [LAB / 'minimotd-velocity.jar'])
+proc, work, log = start('velocity-final', 'velocity-3.4.0.jar', test_port(26811), [LAB / 'minimotd-velocity.jar'])
 try:
     result = json.loads(ctl(proc, 'list', '--json'))
     lines = result['report'].splitlines()

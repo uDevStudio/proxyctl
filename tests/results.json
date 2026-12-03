@@ -1,21 +1,21 @@
 {
-  "release": "0.2.0-rc.1",
+  "release": "0.3.0-rc.1",
   "platforms": {
     "windows": {
       "summary": {
-        "utility_sha256": "1fda9aaa3f62d472a10598f11072a4d524176f3c5e9b611cd6d2ea9263dec355",
+        "utility_sha256": "95890361cfff04e8f34eb34013ba09001a51a6cd64c56c25eb599ea1495c0076",
         "os": "Windows",
-        "release": "0.2.0-rc.1",
+        "source_build_identity": "220a9c24c30ed6495ca5b54d32513bc1145bad2005006cfd250effa447dcf4b7",
+        "release": "0.3.0-rc.1",
         "real_plugin_reload_cycles": 150,
         "fixture_reload_cycles": 48,
         "expected_failure_scenarios": 21,
         "expected_scenarios_passed": true,
         "review_regressions": 13,
+        "transport_regressions": 6,
         "linux_isolation_regressions": 0,
-        "startup_status_requests": 5841,
-        "fixture_status_requests": 2945,
-        "campaign_date": "2026-12-03",
-        "jvm": "Corretto 25.0.5.1"
+        "startup_status_requests": 5114,
+        "fixture_status_requests": 2423
       },
       "real_plugins": [
         {
@@ -61,32 +61,32 @@
           "status": "PASS",
           "cycles": 12,
           "online_players": 1,
-          "pings": 723,
-          "p99_status_ms": 13.903799932450056
+          "pings": 588,
+          "p99_status_ms": 16.151699936017394
         },
         {
           "proxy": "velocity42",
           "status": "PASS",
           "cycles": 12,
           "online_players": 1,
-          "pings": 755,
-          "p99_status_ms": 12.588599929586053
+          "pings": 596,
+          "p99_status_ms": 15.42189996689558
         },
         {
           "proxy": "bungee",
           "status": "PASS",
           "cycles": 12,
           "online_players": 1,
-          "pings": 738,
-          "p99_status_ms": 13.06909997947514
+          "pings": 621,
+          "p99_status_ms": 14.494200004264712
         },
         {
           "proxy": "waterfall",
           "status": "PASS",
           "cycles": 12,
           "online_players": 1,
-          "pings": 729,
-          "p99_status_ms": 12.595799984410405
+          "pings": 618,
+          "p99_status_ms": 15.750099904835224
         }
       ],
       "failure_scenarios": [
@@ -200,47 +200,47 @@
             "maintenance",
             "minimotd-velocity"
           ],
-          "pings": 1671,
-          "p99_status_ms": 24.701999966055155,
+          "pings": 1422,
+          "p99_status_ms": 32.240700093097985,
           "bot_errors": [],
           "memory_samples": [
             {
               "cycle": 1,
-              "heap_used_bytes": 30025792,
-              "metaspace_used_bytes": 43286928,
-              "live_threads": 54,
-              "loaded_classes": 9304,
-              "unloaded_classes_total": 816,
+              "heap_used_bytes": 29922792,
+              "metaspace_used_bytes": 43182352,
+              "live_threads": 62,
+              "loaded_classes": 9330,
+              "unloaded_classes_total": 814,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 2
             },
             {
               "cycle": 5,
-              "heap_used_bytes": 30210480,
-              "metaspace_used_bytes": 44272288,
-              "live_threads": 53,
-              "loaded_classes": 9359,
-              "unloaded_classes_total": 4033,
+              "heap_used_bytes": 29017872,
+              "metaspace_used_bytes": 44191824,
+              "live_threads": 64,
+              "loaded_classes": 9381,
+              "unloaded_classes_total": 4027,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 2
             },
             {
               "cycle": 10,
-              "heap_used_bytes": 29276000,
-              "metaspace_used_bytes": 44636040,
-              "live_threads": 53,
-              "loaded_classes": 9395,
-              "unloaded_classes_total": 8063,
+              "heap_used_bytes": 29038768,
+              "metaspace_used_bytes": 44718224,
+              "live_threads": 63,
+              "loaded_classes": 9425,
+              "unloaded_classes_total": 8039,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 2
             },
             {
               "cycle": 20,
-              "heap_used_bytes": 29366232,
-              "metaspace_used_bytes": 45041440,
-              "live_threads": 53,
-              "loaded_classes": 9404,
-              "unloaded_classes_total": 16117,
+              "heap_used_bytes": 29145504,
+              "metaspace_used_bytes": 45194736,
+              "live_threads": 62,
+              "loaded_classes": 9427,
+              "unloaded_classes_total": 16074,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 2
             }
@@ -254,47 +254,47 @@
             "maintenance",
             "minimotd-velocity"
           ],
-          "pings": 1596,
-          "p99_status_ms": 21.697500022128224,
+          "pings": 1348,
+          "p99_status_ms": 30.1285000750795,
           "bot_errors": [],
           "memory_samples": [
             {
               "cycle": 1,
-              "heap_used_bytes": 23147864,
-              "metaspace_used_bytes": 43766272,
-              "live_threads": 54,
-              "loaded_classes": 9378,
-              "unloaded_classes_total": 555,
+              "heap_used_bytes": 23093096,
+              "metaspace_used_bytes": 43677424,
+              "live_threads": 62,
+              "loaded_classes": 9408,
+              "unloaded_classes_total": 553,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 2
             },
             {
               "cycle": 5,
-              "heap_used_bytes": 22219936,
-              "metaspace_used_bytes": 44776632,
-              "live_threads": 55,
-              "loaded_classes": 9437,
-              "unloaded_classes_total": 2735,
+              "heap_used_bytes": 21043096,
+              "metaspace_used_bytes": 44622584,
+              "live_threads": 62,
+              "loaded_classes": 9456,
+              "unloaded_classes_total": 2742,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 2
             },
             {
               "cycle": 10,
-              "heap_used_bytes": 21195864,
-              "metaspace_used_bytes": 45170096,
-              "live_threads": 54,
-              "loaded_classes": 9470,
-              "unloaded_classes_total": 5475,
+              "heap_used_bytes": 21130832,
+              "metaspace_used_bytes": 45184088,
+              "live_threads": 64,
+              "loaded_classes": 9495,
+              "unloaded_classes_total": 5467,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 2
             },
             {
               "cycle": 20,
-              "heap_used_bytes": 21250152,
-              "metaspace_used_bytes": 45583024,
-              "live_threads": 53,
-              "loaded_classes": 9481,
-              "unloaded_classes_total": 10935,
+              "heap_used_bytes": 21134032,
+              "metaspace_used_bytes": 45668680,
+              "live_threads": 64,
+              "loaded_classes": 9504,
+              "unloaded_classes_total": 10922,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 2
             }
@@ -307,46 +307,46 @@
           "plugins": [
             "Maintenance"
           ],
-          "pings": 1287,
-          "p99_status_ms": 20.09959996212274,
+          "pings": 1170,
+          "p99_status_ms": 25.452999980188906,
           "bot_errors": [],
           "memory_samples": [
             {
               "cycle": 1,
-              "heap_used_bytes": 29677496,
-              "metaspace_used_bytes": 33086032,
-              "live_threads": 50,
-              "loaded_classes": 7255,
+              "heap_used_bytes": 28556000,
+              "metaspace_used_bytes": 33583736,
+              "live_threads": 55,
+              "loaded_classes": 7321,
               "unloaded_classes_total": 473,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 1
             },
             {
               "cycle": 5,
-              "heap_used_bytes": 27581320,
-              "metaspace_used_bytes": 33745992,
-              "live_threads": 50,
-              "loaded_classes": 7289,
+              "heap_used_bytes": 27597520,
+              "metaspace_used_bytes": 34169464,
+              "live_threads": 59,
+              "loaded_classes": 7356,
               "unloaded_classes_total": 2345,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 1
             },
             {
               "cycle": 10,
-              "heap_used_bytes": 27594360,
-              "metaspace_used_bytes": 33935744,
-              "live_threads": 50,
-              "loaded_classes": 7291,
+              "heap_used_bytes": 27619200,
+              "metaspace_used_bytes": 34374552,
+              "live_threads": 59,
+              "loaded_classes": 7362,
               "unloaded_classes_total": 4685,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 1
             },
             {
               "cycle": 20,
-              "heap_used_bytes": 27609576,
-              "metaspace_used_bytes": 34148056,
-              "live_threads": 50,
-              "loaded_classes": 7299,
+              "heap_used_bytes": 27629320,
+              "metaspace_used_bytes": 34580816,
+              "live_threads": 59,
+              "loaded_classes": 7368,
               "unloaded_classes_total": 9365,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 1
@@ -360,46 +360,46 @@
           "plugins": [
             "Maintenance"
           ],
-          "pings": 1287,
-          "p99_status_ms": 22.797599900513887,
+          "pings": 1174,
+          "p99_status_ms": 26.673900079913437,
           "bot_errors": [],
           "memory_samples": [
             {
               "cycle": 1,
-              "heap_used_bytes": 31175504,
-              "metaspace_used_bytes": 36092824,
-              "live_threads": 48,
-              "loaded_classes": 7745,
+              "heap_used_bytes": 30204464,
+              "metaspace_used_bytes": 36498624,
+              "live_threads": 53,
+              "loaded_classes": 7795,
               "unloaded_classes_total": 471,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 1
             },
             {
               "cycle": 5,
-              "heap_used_bytes": 29224168,
-              "metaspace_used_bytes": 36781792,
-              "live_threads": 48,
-              "loaded_classes": 7779,
+              "heap_used_bytes": 29310152,
+              "metaspace_used_bytes": 37134512,
+              "live_threads": 57,
+              "loaded_classes": 7831,
               "unloaded_classes_total": 2343,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 1
             },
             {
               "cycle": 10,
-              "heap_used_bytes": 29254616,
-              "metaspace_used_bytes": 36935592,
-              "live_threads": 48,
-              "loaded_classes": 7782,
+              "heap_used_bytes": 29321288,
+              "metaspace_used_bytes": 37283672,
+              "live_threads": 57,
+              "loaded_classes": 7833,
               "unloaded_classes_total": 4683,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 1
             },
             {
               "cycle": 20,
-              "heap_used_bytes": 29263624,
-              "metaspace_used_bytes": 37173048,
-              "live_threads": 48,
-              "loaded_classes": 7789,
+              "heap_used_bytes": 29334656,
+              "metaspace_used_bytes": 37517136,
+              "live_threads": 57,
+              "loaded_classes": 7840,
               "unloaded_classes_total": 9363,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 1
@@ -409,7 +409,7 @@
       ],
       "deadline": {
         "status": "PASS",
-        "elapsed_seconds": 2.202999999979511,
+        "elapsed_seconds": 2.172000000020489,
         "mutation_blocked": true
       },
       "final_regression": {
@@ -418,26 +418,7 @@
         "core_command_ownership": true,
         "reload_after_final_build": true
       },
-      "optional_shutdown_baseline": [
-        {
-          "run": 0,
-          "agent_loaded": false,
-          "exit_code": 0,
-          "filehandler_error": false
-        },
-        {
-          "run": 1,
-          "agent_loaded": false,
-          "exit_code": 0,
-          "filehandler_error": false
-        },
-        {
-          "run": 2,
-          "agent_loaded": false,
-          "exit_code": 0,
-          "filehandler_error": false
-        }
-      ],
+      "optional_shutdown_baseline": null,
       "review_regressions": [
         {
           "scenario": "bungee-libraries",
@@ -493,25 +474,65 @@
         }
       ],
       "linux_isolation": [],
+      "transport_regressions": [
+        {
+          "scenario": "security",
+          "status": "PASS"
+        },
+        {
+          "scenario": "native-memory",
+          "status": "PASS",
+          "operations_after_warmup": 1000,
+          "internal_native_bytes_before": 1585396,
+          "internal_native_bytes_after": 1597247,
+          "seconds": 16.29700000002049
+        },
+        {
+          "scenario": "warnings",
+          "status": "PASS",
+          "operations": 5,
+          "dynamic_agent_warning_count": 1
+        },
+        {
+          "scenario": "staging",
+          "status": "PASS"
+        },
+        {
+          "scenario": "agent-deletion",
+          "status": "PASS"
+        },
+        {
+          "scenario": "zgc",
+          "status": "PASS"
+        }
+      ],
+      "attach_compatibility": {
+        "status": "PASS",
+        "unicode_path_characters": 207,
+        "unicode_path_utf8_bytes": 319,
+        "actual_proxy": "BungeeCord 2111",
+        "legacy_attach_argument_lower_bound_bytes": 1196,
+        "jvm_version": "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
+      },
       "known_issues": [
         "Independent review identified the BungeeCord shutdown FileHandler error as a JDK 25 StreamHandler/LogDispatcher close-versus-publish race; no ProxyCtl patch is applied to JDK or proxy logging"
       ]
     },
     "linux": {
       "summary": {
-        "utility_sha256": "5651ccd0da683d8a0a2eec55072b04933915fd3f0a6d3fbb84a9d389efaffa98",
+        "utility_sha256": "1b49282fd5fd02b8c13da4176bc6ef38ca88990af5b1ec0af07b10eb99a7b5d9",
         "os": "Linux",
-        "release": "0.2.0-rc.1",
+        "source_build_identity": "220a9c24c30ed6495ca5b54d32513bc1145bad2005006cfd250effa447dcf4b7",
+        "release": "0.3.0-rc.1",
         "real_plugin_reload_cycles": 150,
         "fixture_reload_cycles": 48,
         "expected_failure_scenarios": 21,
         "expected_scenarios_passed": true,
         "review_regressions": 13,
+        "transport_regressions": 6,
         "linux_isolation_regressions": 3,
-        "startup_status_requests": 5488,
-        "fixture_status_requests": 2454,
-        "campaign_date": "2026-12-03",
-        "jvm": "OpenJDK 25.0.5.1, Ubuntu 26.04 under WSL2"
+        "startup_status_requests": 4732,
+        "fixture_status_requests": 1945
       },
       "real_plugins": [
         {
@@ -557,32 +578,32 @@
           "status": "PASS",
           "cycles": 12,
           "online_players": 1,
-          "pings": 614,
-          "p99_status_ms": 14.675303944386542
+          "pings": 484,
+          "p99_status_ms": 15.344563988037407
         },
         {
           "proxy": "velocity42",
           "status": "PASS",
           "cycles": 12,
           "online_players": 1,
-          "pings": 614,
-          "p99_status_ms": 9.309293003752828
+          "pings": 489,
+          "p99_status_ms": 15.025392058305442
         },
         {
           "proxy": "bungee",
           "status": "PASS",
           "cycles": 12,
           "online_players": 1,
-          "pings": 614,
-          "p99_status_ms": 13.303318060934544
+          "pings": 482,
+          "p99_status_ms": 15.150757972151041
         },
         {
           "proxy": "waterfall",
           "status": "PASS",
           "cycles": 12,
           "online_players": 1,
-          "pings": 612,
-          "p99_status_ms": 6.943998043425381
+          "pings": 490,
+          "p99_status_ms": 13.76217301003635
         }
       ],
       "failure_scenarios": [
@@ -696,47 +717,47 @@
             "maintenance",
             "minimotd-velocity"
           ],
-          "pings": 1548,
-          "p99_status_ms": 22.968232980929315,
+          "pings": 1308,
+          "p99_status_ms": 28.47976901102811,
           "bot_errors": [],
           "memory_samples": [
             {
               "cycle": 1,
-              "heap_used_bytes": 24997760,
-              "metaspace_used_bytes": 43016096,
-              "live_threads": 56,
-              "loaded_classes": 9274,
-              "unloaded_classes_total": 812,
+              "heap_used_bytes": 25955672,
+              "metaspace_used_bytes": 42985152,
+              "live_threads": 64,
+              "loaded_classes": 9297,
+              "unloaded_classes_total": 809,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 2
             },
             {
               "cycle": 5,
-              "heap_used_bytes": 24114512,
-              "metaspace_used_bytes": 43972144,
-              "live_threads": 56,
-              "loaded_classes": 9325,
-              "unloaded_classes_total": 4044,
+              "heap_used_bytes": 24123872,
+              "metaspace_used_bytes": 43954152,
+              "live_threads": 65,
+              "loaded_classes": 9353,
+              "unloaded_classes_total": 4036,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 2
             },
             {
               "cycle": 10,
-              "heap_used_bytes": 24176912,
-              "metaspace_used_bytes": 44422472,
-              "live_threads": 56,
-              "loaded_classes": 9365,
-              "unloaded_classes_total": 8083,
+              "heap_used_bytes": 24173800,
+              "metaspace_used_bytes": 44567768,
+              "live_threads": 65,
+              "loaded_classes": 9395,
+              "unloaded_classes_total": 8071,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 2
             },
             {
               "cycle": 20,
-              "heap_used_bytes": 24270472,
-              "metaspace_used_bytes": 44795720,
-              "live_threads": 56,
-              "loaded_classes": 9375,
-              "unloaded_classes_total": 16162,
+              "heap_used_bytes": 24267088,
+              "metaspace_used_bytes": 45012848,
+              "live_threads": 65,
+              "loaded_classes": 9401,
+              "unloaded_classes_total": 16140,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 2
             }
@@ -750,47 +771,47 @@
             "maintenance",
             "minimotd-velocity"
           ],
-          "pings": 1494,
-          "p99_status_ms": 21.939125028438866,
+          "pings": 1232,
+          "p99_status_ms": 28.537186910398304,
           "bot_errors": [],
           "memory_samples": [
             {
               "cycle": 1,
-              "heap_used_bytes": 23412856,
-              "metaspace_used_bytes": 43551648,
-              "live_threads": 56,
-              "loaded_classes": 9344,
-              "unloaded_classes_total": 558,
+              "heap_used_bytes": 24389464,
+              "metaspace_used_bytes": 43468872,
+              "live_threads": 63,
+              "loaded_classes": 9365,
+              "unloaded_classes_total": 555,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 2
             },
             {
               "cycle": 5,
-              "heap_used_bytes": 22395968,
-              "metaspace_used_bytes": 44436136,
-              "live_threads": 56,
-              "loaded_classes": 9398,
-              "unloaded_classes_total": 2756,
+              "heap_used_bytes": 22386664,
+              "metaspace_used_bytes": 44399160,
+              "live_threads": 65,
+              "loaded_classes": 9422,
+              "unloaded_classes_total": 2750,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 2
             },
             {
               "cycle": 10,
-              "heap_used_bytes": 22451952,
-              "metaspace_used_bytes": 44928560,
-              "live_threads": 57,
-              "loaded_classes": 9438,
-              "unloaded_classes_total": 5505,
+              "heap_used_bytes": 22423776,
+              "metaspace_used_bytes": 45033832,
+              "live_threads": 65,
+              "loaded_classes": 9465,
+              "unloaded_classes_total": 5494,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 2
             },
             {
               "cycle": 20,
-              "heap_used_bytes": 22463544,
-              "metaspace_used_bytes": 45355272,
-              "live_threads": 57,
-              "loaded_classes": 9455,
-              "unloaded_classes_total": 10998,
+              "heap_used_bytes": 22460488,
+              "metaspace_used_bytes": 45503384,
+              "live_threads": 65,
+              "loaded_classes": 9473,
+              "unloaded_classes_total": 10983,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 2
             }
@@ -803,46 +824,46 @@
           "plugins": [
             "Maintenance"
           ],
-          "pings": 1230,
-          "p99_status_ms": 15.86077397223562,
+          "pings": 1052,
+          "p99_status_ms": 25.496972957625985,
           "bot_errors": [],
           "memory_samples": [
             {
               "cycle": 1,
-              "heap_used_bytes": 30023928,
-              "metaspace_used_bytes": 32854384,
-              "live_threads": 51,
-              "loaded_classes": 7195,
+              "heap_used_bytes": 30334216,
+              "metaspace_used_bytes": 33311880,
+              "live_threads": 56,
+              "loaded_classes": 7259,
               "unloaded_classes_total": 471,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 1
             },
             {
               "cycle": 5,
-              "heap_used_bytes": 27982976,
-              "metaspace_used_bytes": 33456600,
-              "live_threads": 51,
-              "loaded_classes": 7229,
+              "heap_used_bytes": 28286928,
+              "metaspace_used_bytes": 33864872,
+              "live_threads": 60,
+              "loaded_classes": 7294,
               "unloaded_classes_total": 2343,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 1
             },
             {
               "cycle": 10,
-              "heap_used_bytes": 27998888,
-              "metaspace_used_bytes": 33664496,
-              "live_threads": 51,
-              "loaded_classes": 7231,
+              "heap_used_bytes": 28233608,
+              "metaspace_used_bytes": 34123576,
+              "live_threads": 60,
+              "loaded_classes": 7300,
               "unloaded_classes_total": 4683,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 1
             },
             {
               "cycle": 20,
-              "heap_used_bytes": 28016464,
-              "metaspace_used_bytes": 33890168,
-              "live_threads": 51,
-              "loaded_classes": 7241,
+              "heap_used_bytes": 28256160,
+              "metaspace_used_bytes": 34337424,
+              "live_threads": 60,
+              "loaded_classes": 7307,
               "unloaded_classes_total": 9363,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 1
@@ -856,47 +877,47 @@
           "plugins": [
             "Maintenance"
           ],
-          "pings": 1216,
-          "p99_status_ms": 13.236572034657001,
+          "pings": 1140,
+          "p99_status_ms": 28.855953947640955,
           "bot_errors": [],
           "memory_samples": [
             {
               "cycle": 1,
-              "heap_used_bytes": 31757112,
-              "metaspace_used_bytes": 36075152,
-              "live_threads": 48,
-              "loaded_classes": 7721,
-              "unloaded_classes_total": 471,
+              "heap_used_bytes": 32904864,
+              "metaspace_used_bytes": 36452832,
+              "live_threads": 53,
+              "loaded_classes": 7775,
+              "unloaded_classes_total": 470,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 1
             },
             {
               "cycle": 5,
-              "heap_used_bytes": 30780104,
-              "metaspace_used_bytes": 36720224,
-              "live_threads": 48,
-              "loaded_classes": 7755,
-              "unloaded_classes_total": 2343,
+              "heap_used_bytes": 31015336,
+              "metaspace_used_bytes": 37050952,
+              "live_threads": 57,
+              "loaded_classes": 7809,
+              "unloaded_classes_total": 2342,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 1
             },
             {
               "cycle": 10,
-              "heap_used_bytes": 30787632,
-              "metaspace_used_bytes": 36905824,
-              "live_threads": 48,
-              "loaded_classes": 7758,
-              "unloaded_classes_total": 4683,
+              "heap_used_bytes": 31021648,
+              "metaspace_used_bytes": 37255408,
+              "live_threads": 57,
+              "loaded_classes": 7812,
+              "unloaded_classes_total": 4682,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 1
             },
             {
               "cycle": 20,
-              "heap_used_bytes": 30801608,
-              "metaspace_used_bytes": 37140160,
-              "live_threads": 48,
-              "loaded_classes": 7765,
-              "unloaded_classes_total": 9363,
+              "heap_used_bytes": 31031784,
+              "metaspace_used_bytes": 37471032,
+              "live_threads": 57,
+              "loaded_classes": 7817,
+              "unloaded_classes_total": 9362,
               "retired_loaders_retained": 0,
               "retired_loaders_tracked": 1
             }
@@ -905,7 +926,7 @@
       ],
       "deadline": {
         "status": "PASS",
-        "elapsed_seconds": 2.140056649921462,
+        "elapsed_seconds": 2.154746894026175,
         "mutation_blocked": true
       },
       "final_regression": {
@@ -976,7 +997,10 @@
           "controller_uid": 0,
           "target_user": "nobody",
           "different_pid_namespace": false,
-          "first_reply_seconds": 0.3736983719281852
+          "first_reply_seconds": 0.440652014920488,
+          "origin_version_swaps": 6,
+          "staged_plugin_directories_after_unload": 0,
+          "commands_after_agent_deletion": true
         },
         {
           "scenario": "private-tmp",
@@ -984,7 +1008,10 @@
           "controller_uid": 0,
           "target_user": "nobody",
           "different_pid_namespace": false,
-          "first_reply_seconds": 0.3591735049849376
+          "first_reply_seconds": 0.3664466249756515,
+          "origin_version_swaps": 6,
+          "staged_plugin_directories_after_unload": 0,
+          "commands_after_agent_deletion": true
         },
         {
           "scenario": "pid-and-mount-namespace",
@@ -992,20 +1019,55 @@
           "controller_uid": 0,
           "target_user": "nobody",
           "different_pid_namespace": true,
-          "first_reply_seconds": 0.3595205870224163
+          "first_reply_seconds": 0.3384569890331477,
+          "origin_version_swaps": 6,
+          "staged_plugin_directories_after_unload": 0,
+          "commands_after_agent_deletion": true
         }
       ],
+      "transport_regressions": [
+        {
+          "scenario": "security",
+          "status": "PASS"
+        },
+        {
+          "scenario": "native-memory",
+          "status": "PASS",
+          "operations_after_warmup": 1000,
+          "internal_native_bytes_before": 1559569,
+          "internal_native_bytes_after": 1567295,
+          "seconds": 3.0633764230879024
+        },
+        {
+          "scenario": "warnings",
+          "status": "PASS",
+          "operations": 5,
+          "dynamic_agent_warning_count": 1
+        },
+        {
+          "scenario": "staging",
+          "status": "PASS"
+        },
+        {
+          "scenario": "agent-deletion",
+          "status": "PASS"
+        },
+        {
+          "scenario": "zgc",
+          "status": "PASS"
+        }
+      ],
+      "attach_compatibility": {
+        "status": "PASS",
+        "unicode_path_characters": 163,
+        "unicode_path_utf8_bytes": 275,
+        "actual_proxy": "BungeeCord 2111",
+        "legacy_attach_argument_lower_bound_bytes": 1136,
+        "jvm_version": "openjdk version \"21.0.13.1\" 2026-11-17"
+      },
       "known_issues": [
         "Independent review identified the BungeeCord shutdown FileHandler error as a JDK 25 StreamHandler/LogDispatcher close-versus-publish race; no ProxyCtl patch is applied to JDK or proxy logging"
       ]
     }
-  },
-  "source_build_identity": "6bc14cd90c5d888737a0be06d746ed6c2e7bd87247d0eb39036e9c14770d0191",
-  "independent_review_logging_baseline": {
-    "jdk25_errors": 5,
-    "jdk25_runs": 15,
-    "jdk21_errors": 0,
-    "jdk21_runs": 15,
-    "attribution": "JDK StreamHandler formatting outside its monitor races with BungeeCord LogDispatcher handler shutdown; supplied by independent review and corroborated by inspecting installed JDK 25 source"
   }
 }
