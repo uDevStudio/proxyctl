@@ -1,0 +1,14 @@
+.lab/
+build/
+dist/
+reports/
+__pycache__/
+*.py[cod]
+*.hprof
+*.jfr
+*.log
+.venv/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

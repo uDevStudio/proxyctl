@@ -1,0 +1,98 @@
+[
+  {
+    "file": "velocity-3.4.0.jar",
+    "project": "velocity",
+    "version": "3.4.0",
+    "build": 566,
+    "url": "https://fill-data.papermc.io/v1/objects/fb599cbda6a6d01decce5e281f71f51cae7cacffcfafca32a09601f407b0583e/velocity-3.4.0-566.jar",
+    "sha256": "fb599cbda6a6d01decce5e281f71f51cae7cacffcfafca32a09601f407b0583e"
+  },
+  {
+    "file": "velocity-4.2.0.jar",
+    "project": "velocity",
+    "version": "4.2.0",
+    "build": 30,
+    "url": "https://fill-data.papermc.io/v1/objects/35a5596a5468a035d8a32c8de5ebb0dc6b8d8f0cc3ff5169d514aca762af8aa8/velocity-4.2.0-30.jar",
+    "sha256": "35a5596a5468a035d8a32c8de5ebb0dc6b8d8f0cc3ff5169d514aca762af8aa8"
+  },
+  {
+    "file": "waterfall-1.21.jar",
+    "project": "waterfall",
+    "version": "1.21",
+    "build": 615,
+    "url": "https://fill-data.papermc.io/v1/objects/5eda8bfd0691e5088701f87020c68964299586df0faba289a634122d282d598c/waterfall-1.21-615.jar",
+    "sha256": "5eda8bfd0691e5088701f87020c68964299586df0faba289a634122d282d598c"
+  },
+  {
+    "file": "bungeecord.jar",
+    "project": "BungeeCord",
+    "version": "26.1-R0.1-SNAPSHOT",
+    "build": 2111,
+    "url": "https://ci.md-5.net/job/BungeeCord/2111/artifact/bootstrap/target/BungeeCord.jar",
+    "sha256": "1d9dbc31b57b22a37553f160ac1b61762717e9e4a6a1341f3dd27a1f6f2671fd"
+  },
+  {
+    "file": "minimotd-velocity.jar",
+    "project": "minimotd",
+    "version": "2.2.5",
+    "platform": "velocity",
+    "url": "https://cdn.modrinth.com/data/16vhQOQN/versions/B4VwaP78/minimotd-velocity-2.2.5.jar",
+    "sha256": "b5d01ae7596b951f842d105d8a70552bf75761ced2bd413739d627c59b058ed5"
+  },
+  {
+    "file": "maintenance-velocity.jar",
+    "project": "maintenance",
+    "version": "5.1.1",
+    "platform": "velocity",
+    "url": "https://cdn.modrinth.com/data/VCAqN1ln/versions/zn7u3GXX/Maintenance-Velocity-5.1.1.jar",
+    "sha256": "b6b9fe3dbcbf5f3b1275fe942b595e5eabdf5ae3bb3a28ad98894fec88c4b90a"
+  },
+  {
+    "file": "maintenance-bungeecord.jar",
+    "project": "maintenance",
+    "version": "5.1.1",
+    "platform": "bungeecord",
+    "url": "https://cdn.modrinth.com/data/VCAqN1ln/versions/uRn9JcO6/Maintenance-Bungee-5.1.1.jar",
+    "sha256": "cf5ab88c9e86ede624ef4f10f164788d1a4d4bfd50dae8ee3fbf04e6391996ad"
+  },
+  {
+    "file": "luckperms-velocity.jar",
+    "project": "luckperms",
+    "version": "v5.5.71-velocity",
+    "platform": "velocity",
+    "url": "https://cdn.modrinth.com/data/Vebnzrzj/versions/tamnmXad/LuckPerms-Velocity-5.5.71.jar",
+    "sha256": "a3ac92ef4e29fd87a4d706dc92445fd946f1caf1d33526ca18422a62554fa18a"
+  },
+  {
+    "file": "luckperms-bungeecord.jar",
+    "project": "luckperms",
+    "version": "v5.5.71-bungee",
+    "platform": "bungeecord",
+    "url": "https://cdn.modrinth.com/data/Vebnzrzj/versions/GzZ3XpCZ/LuckPerms-Bungee-5.5.71.jar",
+    "sha256": "dfcbae61ed1198ebd83addb3c96db3028cf0b6397a3127cd3c9bb75725d305b5"
+  },
+  {
+    "file": "viaversion-velocity.jar",
+    "project": "viaversion",
+    "version": "5.12.4-SNAPSHOT+1140",
+    "platform": "velocity",
+    "url": "https://cdn.modrinth.com/data/P1OZGk5p/versions/yW950r4Q/ViaVersion-5.12.4-SNAPSHOT.jar",
+    "sha256": "b5871a86584ab96648afcaf5691e151136c85d495a364f8f738d172769147c89"
+  },
+  {
+    "file": "viaversion-bungeecord.jar",
+    "project": "viaversion",
+    "version": "5.0.0-SNAPSHOT+387",
+    "platform": "bungeecord",
+    "url": "https://cdn.modrinth.com/data/P1OZGk5p/versions/K1AhqPRj/ViaVersion-5.0.0-SNAPSHOT.jar",
+    "sha256": "b122afec6dfd8f5dfd51baa21f8deaed6678155654e0d94e10eb4e3221326202"
+  },
+  {
+    "file": "maintenance43-velocity.jar",
+    "project": "maintenance",
+    "version": "4.3.0",
+    "platform": "velocity",
+    "url": "https://cdn.modrinth.com/data/VCAqN1ln/versions/odhA0J0P/Maintenance-Velocity-4.3.0.jar",
+    "sha256": "b1e516c1678dba2cba3e5dda5ceaa3055cd8cf86796053a3293a80ecb2268ea1"
+  }
+]
