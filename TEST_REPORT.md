@@ -1,6 +1,6 @@
 # ProxyCtl 0.3.0-rc.1 validation report
 
-Validation date: December 3, 2026. This campaign addresses the second independent review. It is finite staging evidence, not certification of universal production safety.
+Validation date: December 3, 2026. This campaign addresses the second independent review. Local full suites passed on both platforms. CI passed the full Linux job and the Windows main integration suite, but the additional Windows/JDK 21 Unicode-argument case failed on a CP1252 host as described below. The release was published without waiting for another CI run at the operator's request. This is finite staging evidence, not certification of universal production safety.
 
 ## Environments and exact proxies
 
@@ -52,6 +52,12 @@ Status traffic used two workers, approximately up to 50 requests/second total. T
 | Repeated JDK warnings | Without EnableDynamicAgentLoading, five separate CLI commands produce exactly one dynamic-agent warning, during initial installation. |
 
 The authentication group also rejects an incorrect capability, build mismatch, negative/oversized frames, and incomplete authentication after its absolute deadline, then proves the channel still responds. The capability is absent from ordinary system properties and the standard JMX Runtime system-properties view; only private Attach agent properties carry it. This is portable capability authentication over loopback, not Linux SO_PEERCRED.
+
+## Windows launcher encoding limitation
+
+The local Windows/JDK 21 Cyrillic-path test passed with the host's Cyrillic ANSI code page. The additional English Windows CI host uses CP1252: its JDK 21 launcher replaced Cyrillic command-line characters with question marks before ProxyCtl parsed them. ProxyCtl returned InvalidPathException before attachment or plugin mutation. The main Windows JDK 25 integration and all Linux checks passed; the complete CI workflow is therefore not claimed green.
+
+The initial failure to print that path from Python was separately fixed by using UTF-8 for test output. The remaining failure is the launcher argument conversion. Use an ASCII replacement path on affected Windows systems. The socket supports UTF-8, but it cannot repair a string corrupted before entry into Main. These results do not qualify arbitrary Windows code pages, scripts, or launchers. CI evidence: [run 47165298782](https://github.com/uDevStudio/proxyctl/actions/runs/47165298782).
 
 ## Native-memory stress
 

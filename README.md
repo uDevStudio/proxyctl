@@ -51,6 +51,8 @@ For controlling a proxy:
 
 ProxyCtl does not bypass `-XX:+DisableAttachMechanism`, disabled dynamic-agent loading, operating-system process permissions, or container isolation. If a target JVM forbids attachment, changing its startup options can require a restart. Where appropriate, enable dynamic agents at startup with `-XX:+EnableDynamicAgentLoading`.
 
+On Windows/JDK 21, the Java launcher can replace characters outside the system ANSI code page before `Main` receives its arguments. The additional CP1252 CI case reproduced this for Cyrillic replacement paths, while the local Cyrillic-code-page run succeeded. Use an ASCII path for an explicitly supplied JAR on affected systems. The UTF-8 socket protocol cannot reconstruct characters already lost by the launcher; this limitation is separate from the Attach argument-length fix.
+
 ## Build
 
 ```text

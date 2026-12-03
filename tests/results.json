@@ -1069,5 +1069,13 @@
         "Independent review identified the BungeeCord shutdown FileHandler error as a JDK 25 StreamHandler/LogDispatcher close-versus-publish race; no ProxyCtl patch is applied to JDK or proxy logging"
       ]
     }
+  },
+  "ci_observation": {
+    "run": "https://github.com/uDevStudio/proxyctl/actions/runs/47165298782",
+    "all_jobs_passed": false,
+    "linux_full_job": "PASS",
+    "windows_main_integration": "PASS",
+    "windows_jdk21_cp1252_unicode_arguments": "FAIL: Java launcher replaces Cyrillic arguments with question marks before Main; use an ASCII JAR path",
+    "publication": "Operator requested publication without further CI waiting"
   }
 }

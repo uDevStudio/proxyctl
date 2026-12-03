@@ -21,6 +21,8 @@ This release addresses the second independent review. The resident protocol chan
 
 The local channel requires a shared network namespace/loopback interface. It uses capability authentication on both platforms, not Linux peer-credential checks. Its trust and cleanup boundaries are documented in README.md.
 
+The additional Windows/JDK 21 CP1252 CI case exposed a launcher limitation: Cyrillic path arguments become question marks before Main. Local Windows Cyrillic-code-page and Linux path tests pass. Use an ASCII JAR path on affected Windows systems. Test logging now uses UTF-8. Full CI is not claimed green for this release.
+
 ## 0.2.0-rc.1 - December 3, 2026
 
 This release addresses the independent review of 0.1.0-rc.1. It changes the resident-agent protocol and timeout semantics. Restart a proxy before upgrading an already installed agent; replacing the CLI file cannot replace loaded classes in that JVM.
