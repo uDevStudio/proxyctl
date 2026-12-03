@@ -10,6 +10,10 @@ import sys
 import time
 import zipfile
 
+for stream in (sys.stdout, sys.stderr):
+    if hasattr(stream, 'reconfigure'):
+        stream.reconfigure(encoding='utf-8', errors='backslashreplace')
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LAB = ROOT / '.lab'
 JAVA_PATH = os.environ.get('PROXYCTL_JAVA') or shutil.which('java')
@@ -61,8 +65,8 @@ listeners:
     return work
 
 def ctl(proc, *args, expected=0):
-    command = [str(JAVA), '-jar', str(ROOT / 'dist/proxyctl.jar'), str(proc.pid), *map(str, args)]
-    result = subprocess.run(command, capture_output=True, text=True, timeout=100, creationflags=FLAGS)
+    command = [str(JAVA), '-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8', '-jar', str(ROOT / 'dist/proxyctl.jar'), str(proc.pid), *map(str, args)]
+    result = subprocess.run(command, capture_output=True, encoding='utf-8', errors='replace', timeout=100, creationflags=FLAGS)
     print('CTL', args, result.returncode, result.stdout, result.stderr, flush=True)
     if result.returncode != expected:
         raise AssertionError(f'Unexpected return code {result.returncode} for {args}')
